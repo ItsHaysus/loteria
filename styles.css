@@ -120,38 +120,35 @@ h1 {
   font-variant-numeric: tabular-nums;
 }
 
-.theme-picker {
-  position: relative;
-  display: grid;
-  place-items: center;
-  flex: 0 0 44px;
-  height: 44px;
-}
-
-.theme-icon {
-  width: 24px;
-  height: 24px;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: linear-gradient(142deg, transparent 49%, var(--line) 51%);
-}
-
-.theme-picker select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.theme-picker:focus-within,
 .btn:focus-visible {
   outline: 2px solid var(--line);
   outline-offset: 2px;
 }
 
-.theme-picker:focus-within { border-radius: 50%; }
+.settings-screen {
+  width: 100%;
+  max-width: 600px;
+  margin-inline: auto;
+  padding-block: calc(1rem + var(--safe-top)) calc(1rem + var(--safe-bottom));
+  padding-left: calc(var(--gutter) + var(--safe-left));
+  padding-right: calc(var(--gutter) + var(--safe-right));
+  overflow-wrap: anywhere;
+}
+
+.settings-screen > .btn { margin-block: 1rem; }
+
+.settings-section {
+  border-block-start: 1px solid var(--line);
+  padding-block: .75rem;
+}
+
+.settings-section h2 {
+  margin: 0 0 .5rem;
+  font-size: 1rem;
+}
+
+.settings-section p { margin: 0; color: var(--muted); }
+.settings-section select { max-width: 100%; }
 
 .main {
   display: grid;

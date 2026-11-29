@@ -20,7 +20,7 @@ const scenarios = [
 test('the HTML shows the install guide and hides gameplay before scripts run', () => {
   assert.match(html, /<main id="install-guide"[^>]*>/);
   assert.doesNotMatch(html, /<main id="install-guide"[^>]*\shidden/);
-  for (const id of ['game-header', 'game-main', 'pwa-version']) {
+  for (const id of ['game-header', 'game-main', 'settings-screen', 'pwa-version']) {
     assert.match(html, new RegExp(`id="${id}"[^>]*\\shidden`));
   }
   assert.doesNotMatch(html, /<script[^>]+src="(?:ai-clue|script)\.js/);

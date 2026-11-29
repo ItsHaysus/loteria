@@ -208,6 +208,75 @@ async function verifyCallerPlayback() {
   console.log('Caller playback passed');
 }
 
+async function verifySettings(context) {
+  const url = `${appUrl}?ai=dev`;
+  await bidi('browsingContext.setViewport', { context, viewport: { width: 320, height: 667 } });
+  await bidi('browsingContext.navigate', { context, url, wait: 'complete' });
+  await waitFor('!btnStart.disabled && cardMetadataByFile.size === 54', 'The Settings test could not load the deck');
+
+  const idleSettings = await execute(`
+    btnSettings.click();
+    themeSelect.value = 'dark';
+    themeSelect.dispatchEvent(new Event('change'));
+    return !started && gameMain.hidden && gameHeader.hidden && !settingsScreen.hidden
+      && document.activeElement === settingsHeading && themeSelect.labels[0].textContent === 'Tema de color'
+      && document.documentElement.scrollWidth === innerWidth;
+  `);
+  if (!idleSettings) throw new Error('Settings did not open correctly on a narrow viewport');
+  await execute('btnCloseSettings.click()');
+  await waitFor('settingsScreen.hidden && document.activeElement === btnSettings && !started',
+    'Returning from Settings started a round or lost focus');
+  await bidi('browsingContext.navigate', { context, url, wait: 'complete' });
+  await waitFor(`!btnStart.disabled && themeSelect.value === 'dark' && document.documentElement.dataset.theme === 'dark'
+    && cardMetadataByFile.size === 54`, 'The theme did not persist');
+
+  await execute(`
+    announce = () => {};
+    delayMs = 60000;
+    btnStart.click();
+    dealOne();
+    dealOne();
+    window.beforeSettings = {
+      count: remainingLabel.textContent,
+      card: cardContent.firstElementChild,
+      history: dealtStrip.firstElementChild,
+      next: remaining[0],
+    };
+    window.sameRound = () => remainingLabel.textContent === beforeSettings.count
+      && cardContent.firstElementChild === beforeSettings.card && dealtStrip.firstElementChild === beforeSettings.history
+      && remaining[0] === beforeSettings.next;
+    btnAi.click();
+    window.LoteriaAi = { requestClue: () => new Promise(resolve => { window.resolveClue = resolve; }) };
+    dealOne();
+    btnSettings.click();
+    for (const key of ['r', ' ', '<', '>']) {
+      settingsHeading.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    }
+    resolveClue({ clue: 'Pista de prueba', source: 'fallback' });
+  `);
+  await waitFor('pendingClue?.result && paused && timerId === null && clueContent.hidden && sameRound() && delayMs === 60000',
+    'A pending clue or a game shortcut changed the round in Settings');
+  await execute('history.back()');
+  await waitFor('settingsScreen.hidden && paused && sameRound() && document.activeElement === btnSettings',
+    'Browser Back did not restore the paused round');
+
+  await execute('btnStart.click()');
+  await waitFor('!clueContent.hidden && !paused && sameRound()', 'Resume did not display the pending clue');
+  await execute(`
+    btnSettings.click();
+    settingsHeading.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  `);
+  await waitFor('settingsScreen.hidden && paused && !cardContent.hidden && clueContent.hidden && sameRound()',
+    'Escape did not restore the previous card after pausing a displayed clue');
+  await sleep(1900);
+  if (!await execute('return sameRound()')) throw new Error('A paused clue revealed its card');
+  await execute('btnStart.click()');
+  await waitFor('!pendingClue && dealt.length === 3 && dealt.at(-1) === beforeSettings.next && remaining.length === 51',
+    'Resume did not reveal the reserved card exactly once');
+  await execute("localStorage.removeItem('loteria-theme')");
+  console.log('Settings navigation, theme, and pending-clue pause passed');
+}
+
 const tree = await bidi('browsingContext.getTree', {});
 const context = tree.contexts[0].context;
 const outputDir = '/tmp/loteria-iphone-layouts';
@@ -217,6 +286,7 @@ let savedTheme = 'system';
 
 try {
   await verifyCallerPlayback();
+  await verifySettings(context);
   for (const device of devices.flatMap(device =>
     ['light', 'dark'].map(theme => ({ ...device, theme }))
   )) {
@@ -262,7 +332,7 @@ try {
         const value = element.getBoundingClientRect();
         return { x: value.x, y: value.y, width: value.width, height: value.height, bottom: value.bottom, right: value.right };
       };
-      const buttons = [...document.querySelectorAll('.controls .btn, #theme-select')].filter(visible);
+    const buttons = [...document.querySelectorAll('.controls .btn, #btn-settings')].filter(visible);
       const image = document.querySelector('#current-card img');
       return {
         viewport: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio },
