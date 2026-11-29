@@ -1,0 +1,47 @@
+name: Complete pull request
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Open pull request number
+        required: true
+        type: number
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  complete:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR_NUMBER: ${{ inputs.pr_number }}
+    steps:
+      - name: Validate pull request
+        run: |
+          set -euo pipefail
+          pr_json="$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json state,isDraft,mergeable,statusCheckRollup,reviewDecision)"
+
+          jq -e '
+            .state == "OPEN"
+            and (.isDraft | not)
+            and (.mergeable == "MERGEABLE")
+            and (
+              (.statusCheckRollup // []) |
+              all(.status == "COMPLETED" and (.conclusion == "SUCCESS" or .conclusion == "SKIPPED"))
+            )
+          ' <<<"$pr_json" >/dev/null
+
+      - name: Approve pull request
+        run: |
+          set -euo pipefail
+          review_decision="$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json reviewDecision --jq '.reviewDecision')"
+          if [[ "$review_decision" != "APPROVED" ]]; then
+            gh pr review "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --approve --body "Approved automatically after all configured checks passed."
+          fi
+
+      - name: Squash merge and delete head branch
+        run: |
+          gh pr merge "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --squash --delete-branch
