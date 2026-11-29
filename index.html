@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#f7edda" />
   <meta name="color-scheme" content="light dark" />
-  <meta name="pwa-version" content="1.5.6" />
+  <meta name="pwa-version" content="1.5.7" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Lotería" />
@@ -25,7 +25,7 @@
         : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=1.5.6" />
+  <link rel="stylesheet" href="styles.css?v=1.5.7" />
 </head>
 <body>
   <main id="install-guide" class="install-guide" aria-labelledby="install-heading">
@@ -87,8 +87,11 @@
       </select>
     </section>
     <section class="settings-section" aria-labelledby="deck-heading">
-      <h2 id="deck-heading">Arte de las cartas</h2>
-      <p>Mazo clásico</p>
+      <h2 id="deck-heading"><label for="deck-select">Arte de las cartas</label></h2>
+      <select id="deck-select" class="btn">
+        <option value="classic">Clásico</option>
+        <option value="accessible">Accesible</option>
+      </select>
     </section>
     <section class="settings-section" aria-labelledby="caller-heading">
       <h2 id="caller-heading">Voz del juego</h2>
@@ -117,7 +120,7 @@
       }
 
       // Load gameplay dependencies in order, and only in allowed launch contexts.
-      for (const src of ['ai-clue.js?v=1.4.4', 'script.js?v=1.5.6']) {
+      for (const src of ['ai-clue.js?v=1.4.4', 'script.js?v=1.5.7']) {
         const script = document.createElement('script');
         script.async = false;
         script.src = src;

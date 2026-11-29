@@ -21,6 +21,7 @@ const UPCOMING_CARD_COUNT = 3;
 const INTRO_CALL = 'Corre y se va con';
 
 const THEME_STORAGE_KEY = 'loteria-theme';
+const DECK_STORAGE_KEY = 'loteria-deck-art';
 const colorPreference = window.matchMedia('(prefers-color-scheme: dark)');
 const themeSelect = document.getElementById('theme-select');
 const themeColor = document.querySelector('meta[name="theme-color"]');
@@ -58,6 +59,7 @@ const btnSettings = document.getElementById('btn-settings');
 const btnCloseSettings = document.getElementById('btn-close-settings');
 const settingsScreen = document.getElementById('settings-screen');
 const settingsHeading = document.getElementById('settings-heading');
+const deckSelect = document.getElementById('deck-select');
 const gameHeader = document.getElementById('game-header');
 const gameMain = document.getElementById('game-main');
 const TEXT = {
@@ -69,7 +71,6 @@ const TEXT = {
   cardsPlaceholder: 'Las cartas aparecerán aquí', startPlaceholder: 'Presiona Iniciar para comenzar',
   loading: 'Cargando el mazo...',
   deckError: 'Error al cargar la lista de cartas.', noCards: 'No se encontraron cartas.',
-  copyCard: 'Carta actual', dealtCard: 'Carta repartida',
 };
 
 function t(key, values = {}) {
@@ -144,17 +145,41 @@ function loadPreferences(){
   }
 }
 
-function createCardFrame(src, alt = 'Carta'){
+function getAccessibleArtUrl(card){
+  return `./Cards/accessible/${encodeURIComponent(getFileNameFromSrc(card))}`;
+}
+
+function createCardFrame(card){
   const frame = document.createElement('div');
   frame.className = 'card-frame';
 
   const img = new Image();
-  img.alt = alt;
-  img.src = src;
-
-  frame.appendChild(img);
+  const name = getCardNameFromSrc(card);
+  img.alt = name;
+  if (deckSelect.value === 'accessible') {
+    const face = document.createElement('div');
+    face.className = 'accessible-card';
+    const label = document.createElement('span');
+    label.className = 'accessible-card-name';
+    label.textContent = name;
+    label.setAttribute('aria-hidden', 'true');
+    img.addEventListener('error', () => { img.src = card; }, { once: true });
+    img.src = getAccessibleArtUrl(card);
+    face.append(img, label);
+    frame.appendChild(face);
+  } else {
+    img.src = card;
+    frame.appendChild(img);
+  }
 
   return frame;
+}
+
+function renderDeckArtwork(){
+  const current = dealt.at(-1);
+  if (!current) return;
+  cardContent.replaceChildren(createCardFrame(current));
+  dealtStrip.replaceChildren(...dealt.slice(0, -1).reverse().map(createCardFrame));
 }
 
 function showPlaceholder(key, values = {}){
@@ -183,8 +208,7 @@ function hideClue(){
 
 // Show card
 function showCurrentCard(src){
-  cardContent.innerHTML = '';
-  cardContent.appendChild(createCardFrame(src, t('copyCard')));
+  cardContent.replaceChildren(createCardFrame(src));
   const cardName = getCardNameFromSrc(src);
   if (cardName) announce(cardName);
   startDealDelay();
@@ -251,7 +275,9 @@ function preloadAsset(url, priority = 'low'){
 }
 
 function getCardAssets(card){
-  return [card, getAudioUrl(getCardNameFromSrc(card))];
+  const alternate = getAccessibleArtUrl(card);
+  const artwork = deckSelect.value === 'accessible' ? [alternate, card] : [card, alternate];
+  return [artwork[0], getAudioUrl(getCardNameFromSrc(card)), artwork[1]];
 }
 
 function preloadUpcomingCards(){
@@ -428,7 +454,7 @@ function stopCaller(){
 
 // Add to dealt strip
 function appendDealt(src){
-  dealtStrip.prepend(createCardFrame(src, t('dealtCard')));
+  dealtStrip.prepend(createCardFrame(src));
   resetDealtScroll();
 }
 
@@ -626,6 +652,22 @@ if (supportsSpeech()) {
 }
 
 updateAiButton();
+
+try {
+  if (localStorage.getItem(DECK_STORAGE_KEY) === 'accessible') deckSelect.value = 'accessible';
+} catch (error) {
+  console.warn('Could not load deck artwork preference:', error);
+}
+
+deckSelect.addEventListener('change', () => {
+  try {
+    localStorage.setItem(DECK_STORAGE_KEY, deckSelect.value);
+  } catch (error) {
+    console.warn('Could not save deck artwork preference:', error);
+  }
+  renderDeckArtwork();
+  preloadUpcomingCards();
+});
 
 function syncSettingsScreen(){
   const open = history.state?.loteriaSettings === true;

@@ -277,6 +277,70 @@ async function verifySettings(context) {
   console.log('Settings navigation, theme, and pending-clue pause passed');
 }
 
+async function verifyDeckArtwork(context) {
+  await bidi('browsingContext.navigate', { context, url: appUrl, wait: 'complete' });
+  await waitFor('!btnStart.disabled', 'The artwork test could not load the deck');
+  const classic = await execute(`
+    window.calls = [];
+    announce = name => calls.push(name);
+    delayMs = 60000;
+    btnStart.click();
+    dealOne();
+    dealOne();
+    window.original = { dealt: [...dealt], remaining: [...remaining], count: remainingLabel.textContent };
+    return deckSelect.value === 'classic' && !cardContent.querySelector('.accessible-card')
+      && cardContent.querySelector('img').src === new URL(dealt.at(-1), location.href).href;
+  `);
+  if (!classic) throw new Error('A fresh profile did not use Classic artwork');
+
+  await execute(`
+    btnSettings.click();
+    deckSelect.value = 'accessible';
+    deckSelect.dispatchEvent(new Event('change'));
+    btnCloseSettings.click();
+  `);
+  await waitFor('settingsScreen.hidden && cardContent.querySelector("img")?.naturalWidth > 0'
+    + ' && dealtStrip.querySelector("img")?.naturalWidth > 0', 'Accessible artwork did not load');
+
+  const switched = await execute(`
+    const current = cardContent.querySelector('.accessible-card');
+    const previous = dealtStrip.querySelector('.accessible-card');
+    const matchingArt = (frame, card) => {
+      const img = frame?.querySelector('img');
+      const name = getCardNameFromSrc(card);
+      return img?.src === new URL(getAccessibleArtUrl(card), location.href).href && img.alt === name
+        && frame.querySelector('.accessible-card-name').textContent === name;
+    };
+    return matchingArt(current, original.dealt.at(-1)) && matchingArt(previous, original.dealt[0])
+      && remainingLabel.textContent === original.count && String(dealt) === String(original.dealt)
+      && String(remaining) === String(original.remaining) && paused && calls.length === 3
+      && document.documentElement.scrollWidth === innerWidth;
+  `);
+  if (!switched) throw new Error('Switching artwork changed the round or used the wrong images');
+
+  await execute("cardContent.querySelector('img').dispatchEvent(new Event('error'))");
+  if (!await execute("return cardContent.querySelector('img').src === new URL(dealt.at(-1), location.href).href")) {
+    throw new Error('Missing alternate artwork did not fall back to Classic');
+  }
+  await execute('btnStart.click(); dealOne()');
+  if (!await execute("return dealt.at(-1) === original.remaining[0] && calls.at(-1) === getCardNameFromSrc(dealt.at(-1))")) {
+    throw new Error('The artwork selection changed the next card or caller name');
+  }
+
+  await bidi('browsingContext.navigate', { context, url: appUrl, wait: 'complete' });
+  await waitFor("!btnStart.disabled && deckSelect.value === 'accessible'", 'The artwork preference did not persist');
+  const cached = await execute(`
+    return preloadDeck().then(async () => {
+      const responses = await Promise.all(fullDeck.flatMap(card => [card, getAccessibleArtUrl(card)])
+        .map(url => caches.match(url)));
+      return responses.every(response => response?.ok);
+    });
+  `);
+  if (!cached) throw new Error('The service worker did not cache all cards in both artwork sets');
+  await execute("localStorage.removeItem('loteria-deck-art')");
+  console.log('Artwork selection, fallback, and offline asset cache passed');
+}
+
 const tree = await bidi('browsingContext.getTree', {});
 const context = tree.contexts[0].context;
 const outputDir = '/tmp/loteria-iphone-layouts';
@@ -287,6 +351,7 @@ let savedTheme = 'system';
 try {
   await verifyCallerPlayback();
   await verifySettings(context);
+  await verifyDeckArtwork(context);
   for (const device of devices.flatMap(device =>
     ['light', 'dark'].map(theme => ({ ...device, theme }))
   )) {
