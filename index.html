@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#f7edda" />
   <meta name="color-scheme" content="light dark" />
-  <meta name="pwa-version" content="1.5.7" />
+  <meta name="pwa-version" content="1.5.8" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Lotería" />
@@ -25,7 +25,7 @@
         : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=1.5.7" />
+  <link rel="stylesheet" href="styles.css?v=1.5.8" />
 </head>
 <body>
   <main id="install-guide" class="install-guide" aria-labelledby="install-heading">
@@ -50,7 +50,10 @@
 
   <main id="game-main" class="main" hidden>
     <div id="current-card" class="current-card">
-      <div id="game-status" class="game-status" role="status"></div>
+      <div>
+        <div id="game-status" class="game-status" role="status"></div>
+        <div id="game-microphone-status" class="game-status" hidden></div>
+      </div>
       <div id="card-content" class="card-content" aria-live="polite">
         <div class="placeholder">Las cartas aparecerán aquí</div>
       </div>
@@ -99,7 +102,12 @@
     </section>
     <section class="settings-section" aria-labelledby="microphone-heading">
       <h2 id="microphone-heading">Micrófono y comandos de voz</h2>
-      <p>No disponibles</p>
+      <p id="microphone-status" role="status">Reconocimiento de voz no disponible.</p>
+      <div id="microphone-controls" class="microphone-controls" hidden>
+        <p id="microphone-help">Di «¡Buenas!» entre llamadas para pausar y revisar el cartón. El reconocimiento se realiza en este dispositivo.</p>
+        <button id="btn-microphone" class="btn" type="button" aria-pressed="false" aria-describedby="microphone-help">Usar micrófono</button>
+        <button id="btn-prepare-speech" class="btn" type="button" aria-describedby="microphone-status" hidden>Preparar español</button>
+      </div>
     </section>
   </main>
 
@@ -120,7 +128,7 @@
       }
 
       // Load gameplay dependencies in order, and only in allowed launch contexts.
-      for (const src of ['ai-clue.js?v=1.4.4', 'script.js?v=1.5.7']) {
+      for (const src of ['ai-clue.js?v=1.4.4', 'voice-pause.js?v=1.5.8', 'script.js?v=1.5.8']) {
         const script = document.createElement('script');
         script.async = false;
         script.src = src;

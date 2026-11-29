@@ -8,9 +8,10 @@ const pendingAssets = new Map();
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=1.5.7',
-  './script.js?v=1.5.7',
+  './styles.css?v=1.5.8',
+  './script.js?v=1.5.8',
   './ai-clue.js?v=1.4.4',
+  './voice-pause.js?v=1.5.8',
   './manifest.webmanifest',
   './icons/loteria-icon.svg',
   './icons/icon-192.png',

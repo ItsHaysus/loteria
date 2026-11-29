@@ -62,6 +62,14 @@ deno run \
 
 Use a physical iPhone to verify Mobile Safari and Home Screen playback.
 
+### Verify the “¡Buenas!” pause
+
+Run `node --test tests/voice-pause.test.mjs` to check recognition events, consent, and failure handling with a simulated recognizer. For the real-device check, serve the repository over HTTPS on a development origin and open `/tests/voice-pause-device.html` in Safari. Install that test page as a Home Screen web app and repeat the test from its icon. The test page uses the same on-device recognition code and the original calls.
+
+1. Tap **Use microphone** and say “¡Buenas!” before playing audio. If Spanish needs to be prepared, confirm the language-pack download with **Prepare Spanish**, then tap **Use microphone** again.
+2. Play the intro and three card calls. Confirm that the command count stays unchanged during playback, including the “Buenas” in the intro. Say “¡Buenas!” after each call finishes and check that the count increases. Background the app, return, and check for another result. Record the OS and browser versions, launch context, final results, and any false triggers or missed commands. If the status is `unsupported`, record that result and verify manual play in the installed game.
+3. On devices that return results, install the game from its own URL and opt in from **Ajustes**. Test quiet speech, normal conversation, and table noise. After a voice pause, verify the same card and remaining count and use **Continuar** to resume. Check that disabling the mic or denying its permission leaves the manual controls working.
+
 ## Run locally with Docker
 
 From the repository root, build the image and run it with Docker running.

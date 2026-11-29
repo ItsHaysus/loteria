@@ -16,6 +16,7 @@ const AI_REQUEST_TIMEOUT_MS = 3500;
 const CLUE_DISPLAY_MS = 1800;
 const CALLER_STALL_TIMEOUT_MS = 5000;
 const SPOKEN_CALL_TIMEOUT_MS = 8000;
+const VOICE_PAUSE_GAP_MS = 2200;
 const ASSET_PRELOAD_CONCURRENCY = 4;
 const UPCOMING_CARD_COUNT = 3;
 const INTRO_CALL = 'Corre y se va con';
@@ -65,6 +66,7 @@ const gameMain = document.getElementById('game-main');
 const TEXT = {
   start: 'Iniciar', pause: 'Pausar', resume: 'Continuar',
   paused: 'Pausado', finished: 'Mazo terminado',
+  boardCheck: 'Partida pausada para revisar el cartón.',
   aiOn: 'Pistas de IA: activadas', aiOff: 'Pistas de IA: desactivadas',
   aiSource: 'Pista de IA', fallbackSource: 'Pista incluida',
   speed: '{seconds} s / carta', remaining: 'Restantes: {count}',
@@ -92,6 +94,7 @@ let remaining = [];    // undealt
 let dealt = [];        // dealt history
 let delayMs = DEFAULT_DELAY_MS;
 let paused = false;
+let pauseReason = 'paused';
 let timerId = null;
 let nextDealAt = 0;
 let speechVoice = null;
@@ -103,6 +106,52 @@ let cardMetadataByFile = new Map();
 let aiCluesEnabled = false;
 let pendingClue = null;
 let closingSettings = false;
+
+const microphoneControls = document.getElementById('microphone-controls');
+const microphoneStatus = document.getElementById('microphone-status');
+const gameMicrophoneStatus = document.getElementById('game-microphone-status');
+const btnMicrophone = document.getElementById('btn-microphone');
+const btnPrepareSpeech = document.getElementById('btn-prepare-speech');
+const MICROPHONE_STATUS = {
+  unsupported: 'Reconocimiento de voz en el dispositivo no disponible.',
+  off: 'Micrófono desactivado.',
+  checking: 'Comprobando el reconocimiento en español…',
+  needsPack: 'El navegador necesita preparar el español. Este paso puede descargar un paquete de idioma.',
+  preparing: 'Preparando el español…',
+  ready: 'Español listo. Ya puedes activar el micrófono.',
+  prepareFailed: 'No se pudo preparar el español. Puedes volver a intentarlo.',
+  unavailable: 'El reconocimiento en español no está disponible en este dispositivo.',
+  waiting: 'Micrófono activado. En espera.',
+  starting: 'Iniciando el micrófono…',
+  listening: 'Micrófono escuchando.',
+  blocked: 'El navegador no permite usar el micrófono. Revisa sus permisos.',
+  error: 'No se pudo usar el micrófono. Puedes reactivarlo en Ajustes.',
+};
+const voicePause = window.LoteriaVoicePause?.create({
+  onPause: () => setPaused(true, 'boardCheck'),
+  onStatus: ({ state, enabled, canPrepare }) => {
+    microphoneControls.hidden = state === 'unsupported';
+    microphoneStatus.textContent = MICROPHONE_STATUS[state];
+    btnMicrophone.setAttribute('aria-pressed', String(enabled));
+    btnPrepareSpeech.hidden = !canPrepare;
+    gameMicrophoneStatus.hidden = !enabled && state !== 'blocked' && state !== 'error';
+    gameMicrophoneStatus.textContent = MICROPHONE_STATUS[state];
+  },
+});
+
+function syncVoicePause(){
+  voicePause?.setListening(started && !paused && remaining.length > 0 && !callerController
+    && settingsScreen.hidden && document.visibilityState === 'visible');
+}
+
+btnMicrophone.addEventListener('click', () => voicePause?.toggle());
+btnPrepareSpeech.addEventListener('click', () => {
+  btnMicrophone.focus();
+  voicePause?.prepare();
+});
+document.addEventListener('visibilitychange', syncVoicePause);
+window.addEventListener('pagehide', () => voicePause?.setListening(false));
+window.addEventListener('pageshow', syncVoicePause);
 
 function normalizeCardName(name){
   const raw = String(name || '').trim();
@@ -433,6 +482,7 @@ function announce(name, spokenText = name){
   const controller = new AbortController();
   const { signal } = controller;
   callerController = controller;
+  syncVoicePause();
   stopTicker();
   playRecordedCall(name, signal)
     .then(played => {
@@ -442,6 +492,9 @@ function announce(name, spokenText = name){
     .finally(() => {
       if (callerController !== controller) return;
       callerController = null;
+      if (voicePause?.enabled && document.visibilityState === 'visible') {
+        nextDealAt = Math.max(nextDealAt, performance.now() + VOICE_PAUSE_GAP_MS);
+      }
       startTicker();
     });
 }
@@ -472,6 +525,7 @@ function stopTicker(){
 // The configured interval is the minimum time between deals, including the call.
 function startTicker(){
   stopTicker();
+  syncVoicePause();
   if (!started || pendingClue || callerController) return;
   if (remaining.length === 0) {
     started = false;
@@ -513,11 +567,13 @@ function presentPendingClue(){
   }, CLUE_DISPLAY_MS);
 }
 
-function setPaused(value){
+function setPaused(value, reason = 'paused'){
   if (!started || paused === value) return;
   paused = value;
+  pauseReason = reason;
   updatePlayButton();
   if (paused) {
+    syncVoicePause();
     stopTicker();
     if (pendingClue) {
       window.clearTimeout(pendingClue.timer);
@@ -595,12 +651,13 @@ async function dealOne(){
 function updatePlayButton(){
   const label = started ? (paused ? 'resume' : 'pause') : 'start';
   btnStart.textContent = t(label);
-  const status = paused ? t('paused') : !started && dealt.length > 0 ? t('finished') : '';
+  const status = paused ? t(pauseReason) : !started && dealt.length > 0 ? t('finished') : '';
   if (gameStatus.textContent !== status) gameStatus.textContent = status;
 }
 
 function restartGame(){
   if (fullDeck.length === 0) return;
+  voicePause?.setListening(false);
   stopTicker();
   stopCaller();
   cancelPendingClue();
