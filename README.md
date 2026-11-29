@@ -70,6 +70,18 @@ Run `node --test tests/voice-pause.test.mjs` to check recognition events, consen
 2. Play the intro and three card calls. Confirm that the command count stays unchanged during playback, including the “Buenas” in the intro. Say “¡Buenas!” after each call finishes and check that the count increases. Background the app, return, and check for another result. Record the OS and browser versions, launch context, final results, and any false triggers or missed commands. If the status is `unsupported`, record that result and verify manual play in the installed game.
 3. On devices that return results, install the game from its own URL and opt in from **Ajustes**. Test quiet speech, normal conversation, and table noise. After a voice pause, verify the same card and remaining count and use **Continuar** to resume. Check that disabling the mic or denying its permission leaves the manual controls working.
 
+#### Physical iPhone results
+
+Tested PWA 1.5.8 over HTTPS on November 29, 2026, using an iPhone17,2 running iOS 27.2.1.
+
+| Launch context | Observed result |
+| --- | --- |
+| Safari tab with the voice test | Status was `unsupported`. |
+| Voice test launched from the Home Screen | Status was `unsupported`. |
+| Lotería launched from the Home Screen | **Ajustes** showed on-device voice recognition as unavailable. The game started, played recorded card audio, and paused and resumed the same round using the buttons. |
+
+The on-device recognizer could not run in either voice-test context. Final Spanish results before and after audio, recovery after backgrounding, and misses or false triggers under table noise could not be measured on this device.
+
 ## Run locally with Docker
 
 From the repository root, build the image and run it with Docker running.
