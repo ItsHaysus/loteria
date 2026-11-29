@@ -66,6 +66,22 @@ body {
 
 [hidden] { display: none !important; }
 
+.install-guide {
+  width: 100%;
+  max-width: 36rem;
+  margin-inline: auto;
+  padding-block: calc(1.5rem + var(--safe-top)) calc(1.5rem + var(--safe-bottom));
+  padding-left: calc(1rem + var(--safe-left));
+  padding-right: calc(1rem + var(--safe-right));
+  line-height: 1.55;
+}
+
+.install-guide h1 { margin-block-start: 0; }
+.install-guide ol { padding-inline-start: 1.5em; }
+.install-guide li + li { margin-block-start: .4em; }
+.install-guide a { color: inherit; }
+.install-guide a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+
 .topbar,
 .main {
   width: 100%;
