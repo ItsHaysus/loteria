@@ -54,6 +54,12 @@ const btnRestart = document.getElementById('btn-restart');
 const btnFaster  = document.getElementById('btn-faster');
 const btnSlower  = document.getElementById('btn-slower');
 const btnAi      = document.getElementById('btn-ai');
+const btnSettings = document.getElementById('btn-settings');
+const btnCloseSettings = document.getElementById('btn-close-settings');
+const settingsScreen = document.getElementById('settings-screen');
+const settingsHeading = document.getElementById('settings-heading');
+const gameHeader = document.getElementById('game-header');
+const gameMain = document.getElementById('game-main');
 const TEXT = {
   start: 'Iniciar', pause: 'Pausar', resume: 'Continuar',
   paused: 'Pausado', finished: 'Mazo terminado',
@@ -75,6 +81,7 @@ function t(key, values = {}) {
 const speedLabel     = document.getElementById('speed-label');
 const remainingLabel = document.getElementById('remaining-label');
 const cardContent    = document.getElementById('card-content');
+const clueContent    = document.getElementById('clue-content');
 const gameStatus     = document.getElementById('game-status');
 const dealtStrip     = document.getElementById('dealt-strip');
 
@@ -93,9 +100,8 @@ const assetPreloads = new Map();
 let started = false;
 let cardMetadataByFile = new Map();
 let aiCluesEnabled = false;
-let cluePending = false;
-let clueRequestId = 0;
-let clueController = null;
+let pendingClue = null;
+let closingSettings = false;
 
 function normalizeCardName(name){
   const raw = String(name || '').trim();
@@ -165,7 +171,14 @@ function showClue(clue, source){
   label.className = 'clue-source';
   label.textContent = source === 'model' ? t('aiSource') : t('fallbackSource');
   wrapper.append(text, label);
-  cardContent.replaceChildren(wrapper);
+  clueContent.replaceChildren(wrapper);
+  cardContent.hidden = true;
+  clueContent.hidden = false;
+}
+
+function hideClue(){
+  clueContent.hidden = true;
+  cardContent.hidden = false;
 }
 
 // Show card
@@ -214,7 +227,7 @@ function updateAiButton(){
   btnAi.textContent = aiCluesEnabled ? t('aiOn') : t('aiOff');
   btnAi.classList.toggle('is-active', aiCluesEnabled);
   btnAi.setAttribute('aria-pressed', String(aiCluesEnabled));
-  btnAi.disabled = cluePending;
+  btnAi.disabled = pendingClue !== null;
 }
 
 function getAudioUrl(name){
@@ -433,7 +446,7 @@ function stopTicker(){
 // The configured interval is the minimum time between deals, including the call.
 function startTicker(){
   stopTicker();
-  if (!started || cluePending || callerController) return;
+  if (!started || pendingClue || callerController) return;
   if (remaining.length === 0) {
     started = false;
     paused = false;
@@ -453,19 +466,41 @@ function startDealDelay(){
 }
 
 function cancelPendingClue(){
-  clueRequestId += 1;
-  clueController?.abort();
-  clueController = null;
-  cluePending = false;
+  if (!pendingClue) return;
+  window.clearTimeout(pendingClue.timer);
+  pendingClue.controller.abort();
+  pendingClue = null;
+  hideClue();
   updateAiButton();
 }
 
-function completeAiDraw(requestId, card){
-  if (requestId !== clueRequestId || !started) return;
-  cluePending = false;
-  clueController = null;
-  updateAiButton();
-  showCurrentCard(card);
+function presentPendingClue(){
+  const clue = pendingClue;
+  if (!clue?.result || paused) return;
+  showClue(clue.result.clue, clue.result.source);
+  clue.timer = window.setTimeout(() => {
+    if (pendingClue !== clue || paused) return;
+    pendingClue = null;
+    hideClue();
+    updateAiButton();
+    revealNextCard();
+  }, CLUE_DISPLAY_MS);
+}
+
+function setPaused(value){
+  if (!started || paused === value) return;
+  paused = value;
+  updatePlayButton();
+  if (paused) {
+    stopTicker();
+    if (pendingClue) {
+      window.clearTimeout(pendingClue.timer);
+      hideClue();
+    }
+  } else {
+    startDealDelay();
+    presentPendingClue();
+  }
 }
 
 function beginGame(){
@@ -484,52 +519,51 @@ function beginGame(){
   startDealDelay();
 }
 
-// Deal card
-function dealOne(){
-  if (!started || paused || remaining.length === 0 || cluePending || callerController) return;
+function revealNextCard(){
   const card = remaining.shift();
   preloadUpcomingCards();
   if (dealt.length > 0) {
     appendDealt(dealt[dealt.length - 1]);
   }
   dealt.push(card);
-
   updateLabels();
+  showCurrentCard(card);
+}
 
+// Reserve the next card until its clue has finished and the card can be revealed.
+async function dealOne(){
+  if (!started || paused || remaining.length === 0 || pendingClue || callerController) return;
   if (!aiCluesEnabled) {
-    showCurrentCard(card);
-  } else {
-    const metadata = cardMetadataByFile.get(getFileNameFromSrc(card));
-    if (!metadata || !window.LoteriaAi) {
-      aiCluesEnabled = false;
-      updateAiButton();
-      showCurrentCard(card);
-    } else {
-      cluePending = true;
-      updateAiButton();
-      const requestId = ++clueRequestId;
-      clueController?.abort();
-      clueController = new AbortController();
-      window.LoteriaAi.requestClue({
-        cardId: metadata.id,
-        cardName: metadata.name,
-        fallbackClue: metadata.builtInClue,
-        apiUrl: AI_API_URL,
-        timeoutMs: AI_REQUEST_TIMEOUT_MS,
-        signal: clueController.signal,
-      }).then(result => {
-        if (requestId !== clueRequestId || !started) return;
-        showClue(result.clue, result.source);
-        window.setTimeout(() => completeAiDraw(requestId, card), CLUE_DISPLAY_MS);
-      }).catch(error => {
-        if (requestId === clueRequestId && !clueController?.signal.aborted) {
-          console.warn('[ai-clue] Unexpected request failure:', error);
-          showClue(metadata.builtInClue, 'fallback');
-          window.setTimeout(() => completeAiDraw(requestId, card), CLUE_DISPLAY_MS);
-        }
-      });
-    }
+    revealNextCard();
+    return;
   }
+
+  const metadata = cardMetadataByFile.get(getFileNameFromSrc(remaining[0]));
+  if (!metadata || !window.LoteriaAi) {
+    aiCluesEnabled = false;
+    updateAiButton();
+    revealNextCard();
+    return;
+  }
+
+  const clue = { controller: new AbortController(), result: null, timer: null };
+  pendingClue = clue;
+  updateAiButton();
+  try {
+    clue.result = await window.LoteriaAi.requestClue({
+      cardId: metadata.id,
+      cardName: metadata.name,
+      fallbackClue: metadata.builtInClue,
+      apiUrl: AI_API_URL,
+      timeoutMs: AI_REQUEST_TIMEOUT_MS,
+      signal: clue.controller.signal,
+    });
+  } catch (error) {
+    if (pendingClue !== clue) return;
+    console.warn('[ai-clue] Unexpected request failure:', error);
+    clue.result = { clue: metadata.builtInClue, source: 'fallback' };
+  }
+  if (pendingClue === clue) presentPendingClue();
 }
 
 function updatePlayButton(){
@@ -556,10 +590,7 @@ btnStart.addEventListener('click', () => {
     beginGame();
     return;
   }
-  paused = !paused;
-  updatePlayButton();
-  if (paused) stopTicker();
-  else startDealDelay();
+  setPaused(!paused);
 });
 
 btnRestart.addEventListener('click', restartGame);
@@ -596,8 +627,42 @@ if (supportsSpeech()) {
 
 updateAiButton();
 
+function syncSettingsScreen(){
+  const open = history.state?.loteriaSettings === true;
+  closingSettings = false;
+  if (open === !settingsScreen.hidden) return;
+
+  if (open) setPaused(true);
+  gameHeader.hidden = open;
+  gameMain.hidden = open;
+  settingsScreen.hidden = !open;
+  if (open) settingsHeading.focus();
+  else btnSettings.focus();
+}
+
+function closeSettings(){
+  if (closingSettings || settingsScreen.hidden) return;
+  closingSettings = true;
+  history.back();
+}
+
+btnSettings.addEventListener('click', () => {
+  history.pushState({ ...history.state, loteriaSettings: true }, '');
+  syncSettingsScreen();
+});
+btnCloseSettings.addEventListener('click', closeSettings);
+window.addEventListener('popstate', syncSettingsScreen);
+syncSettingsScreen();
+
 // Keyboard shortcuts
 document.addEventListener('keydown', (e) => {
+  if (!settingsScreen.hidden) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeSettings();
+    }
+    return;
+  }
   if (e.target.matches?.('input, select, textarea, [contenteditable]')) return;
   switch (e.key.toLowerCase()) {
     case 'r':
