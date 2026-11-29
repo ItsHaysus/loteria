@@ -8,6 +8,10 @@ Production is a Cloudflare Worker named `loteria` serving static assets. Cloudfl
 
 `wrangler.jsonc` defines the Worker, and `.assetsignore` restricts uploads to the PWA shell, card art, recorded audio, backgrounds, and icons. Docker, Kubernetes, tests, and API source remain in the repository but are not published as web assets.
 
+### Complete a pull request
+
+Use the **Complete pull request** Actions workflow with the PR number. It only acts on an open, non-draft, mergeable PR whose status checks pass. It approves the PR, squash-merges it into `master`, and deletes the head branch.
+
 For a one-time manual deployment from a development machine with Node.js installed:
 
 ```sh
