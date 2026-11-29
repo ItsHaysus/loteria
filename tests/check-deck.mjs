@@ -10,7 +10,7 @@ for (const file of deck) {
   if (typeof file !== 'string' || !/^[^/\\]+\.webp$/.test(file)) {
     throw new Error(`Invalid card filename: ${file}`);
   }
-  assets.push(`Cards/${file}`, `audio/${file.slice(0, -5)}.mp3`);
+  assets.push(`Cards/${file}`, `Cards/accessible/${file}`, `audio/${file.slice(0, -5)}.mp3`);
 }
 
 const missing = [];
@@ -21,4 +21,4 @@ for (const asset of assets) {
 }
 if (missing.length) throw new Error(`Missing or empty deck assets:\n${missing.join('\n')}`);
 
-console.log(`Validated ${deck.length} card images and ${deck.length + 1} caller clips.`);
+console.log(`Validated ${deck.length} cards in each artwork set and ${deck.length + 1} caller clips.`);
