@@ -72,15 +72,15 @@ Run `node --test tests/voice-pause.test.mjs` to check recognition events, consen
 
 #### Physical iPhone results
 
-Tested PWA 1.5.8 over HTTPS on November 29, 2026, using an iPhone17,2 running iOS 27.2.1.
+Tested PWA 1.5.8 over HTTPS on November 29, 2026.
 
-| Launch context | Observed result |
-| --- | --- |
-| Safari tab with the voice test | Status was `unsupported`. |
-| Voice test launched from the Home Screen | Status was `unsupported`. |
-| Lotería launched from the Home Screen | **Ajustes** showed on-device voice recognition as unavailable. The game started, played recorded card audio, and paused and resumed the same round using the buttons. |
+| Device / OS | Launch context | On-device recognizer API | Microphone prompt | Intro and card behavior | Background return | Final “¡Buenas!” result |
+| --- | --- | --- | --- | --- | --- | --- |
+| iPhone17,2 / iOS 27.2.1 | Voice test in Safari tab | `unsupported` | Not measured | Not measured | Not measured | Not measured. Recognition unavailable. |
+| iPhone17,2 / iOS 27.2.1 | Voice test from the Home Screen | `unsupported` | Not measured | Not measured | Not measured | Not measured. Recognition unavailable. |
+| iPhone17,2 / iOS 27.2.1 | Lotería from the Home Screen | **Ajustes** reported recognition unavailable | Not measured | Recorded card audio played. Start, pause, and resume worked in the same round. Intro behavior was not measured. | Not measured | Not measured. Recognition unavailable. |
 
-The on-device recognizer could not run in either voice-test context. Final Spanish results before and after audio, recovery after backgrounding, and misses or false triggers under table noise could not be measured on this device.
+The iPhone supported manual play only in the tested build. Misses and false triggers under table noise were not measured. The issue remains open pending final results before and after caller playback with on-device or approved browser-managed recognition. [Issue #27](https://github.com/ItsHaysus/loteria/issues/27)
 
 ## Run locally with Docker
 
