@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#f7edda" />
   <meta name="color-scheme" content="light dark" />
-  <meta name="pwa-version" content="1.5.8" />
+  <meta name="pwa-version" content="1.5.9" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Lotería" />
@@ -25,7 +25,7 @@
         : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=1.5.8" />
+  <link rel="stylesheet" href="styles.css?v=1.5.9" />
 </head>
 <body>
   <main id="install-guide" class="install-guide" aria-labelledby="install-heading">
@@ -97,8 +97,18 @@
       </select>
     </section>
     <section class="settings-section" aria-labelledby="caller-heading">
-      <h2 id="caller-heading">Voz del juego</h2>
-      <p>Voz original</p>
+      <h2 id="caller-heading"><label for="caller-select">Voz del juego</label></h2>
+      <div class="caller-controls">
+        <select id="caller-select" class="btn" aria-describedby="caller-status">
+          <option value="original">Original</option>
+          <option value="adult-man" disabled>Hombre (voz sintética)</option>
+          <option value="adult-woman" disabled>Mujer (voz sintética)</option>
+          <option value="girl" disabled>Niña (voz sintética)</option>
+          <option value="boy" disabled>Niño (voz sintética)</option>
+        </select>
+        <button id="btn-caller-preview" class="btn" type="button">Escuchar muestra</button>
+      </div>
+      <p id="caller-status" role="status">Las voces nuevas requieren un paquete aprobado y completo.</p>
     </section>
     <section class="settings-section" aria-labelledby="microphone-heading">
       <h2 id="microphone-heading">Micrófono y comandos de voz</h2>
@@ -128,7 +138,7 @@
       }
 
       // Load gameplay dependencies in order, and only in allowed launch contexts.
-      for (const src of ['ai-clue.js?v=1.4.4', 'voice-pause.js?v=1.5.8', 'script.js?v=1.5.8']) {
+      for (const src of ['ai-clue.js?v=1.4.4', 'voice-pause.js?v=1.5.8', 'script.js?v=1.5.9']) {
         const script = document.createElement('script');
         script.async = false;
         script.src = src;

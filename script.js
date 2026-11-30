@@ -23,6 +23,7 @@ const INTRO_CALL = 'Corre y se va con';
 
 const THEME_STORAGE_KEY = 'loteria-theme';
 const DECK_STORAGE_KEY = 'loteria-deck-art';
+const CALLER_STORAGE_KEY = 'loteria-caller';
 const colorPreference = window.matchMedia('(prefers-color-scheme: dark)');
 const themeSelect = document.getElementById('theme-select');
 const themeColor = document.querySelector('meta[name="theme-color"]');
@@ -61,6 +62,9 @@ const btnCloseSettings = document.getElementById('btn-close-settings');
 const settingsScreen = document.getElementById('settings-screen');
 const settingsHeading = document.getElementById('settings-heading');
 const deckSelect = document.getElementById('deck-select');
+const callerSelect = document.getElementById('caller-select');
+const btnCallerPreview = document.getElementById('btn-caller-preview');
+const callerStatus = document.getElementById('caller-status');
 const gameHeader = document.getElementById('game-header');
 const gameMain = document.getElementById('game-main');
 const TEXT = {
@@ -100,6 +104,7 @@ let nextDealAt = 0;
 let speechVoice = null;
 let audioPlayer = null;
 let callerController = null;
+let previewingCaller = false;
 const assetPreloads = new Map();
 let started = false;
 let cardMetadataByFile = new Map();
@@ -303,8 +308,9 @@ function updateAiButton(){
   btnAi.disabled = pendingClue !== null;
 }
 
-function getAudioUrl(name){
-  return `./audio/${encodeURIComponent(name)}.mp3`;
+function getAudioUrl(name, caller = 'original'){
+  const directory = caller === 'original' ? './audio' : `./audio/callers/${encodeURIComponent(caller)}`;
+  return `${directory}/${encodeURIComponent(name)}.mp3`;
 }
 
 function preloadAsset(url, priority = 'low'){
@@ -312,11 +318,13 @@ function preloadAsset(url, priority = 'low'){
     const request = fetch(url, { cache: 'force-cache', priority })
       .then(async response => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        await response.arrayBuffer();
+        if (!(await response.arrayBuffer()).byteLength) throw new Error('Empty asset');
+        return true;
       })
       .catch(error => {
         assetPreloads.delete(url);
         console.warn(`[assets] Could not preload ${url}:`, error);
+        return false;
       });
     assetPreloads.set(url, request);
   }
@@ -335,17 +343,50 @@ function preloadUpcomingCards(){
   }
 }
 
-async function preloadDeck(){
-  const urls = fullDeck.flatMap(getCardAssets);
+async function preloadAssets(urls){
   let nextIndex = 0;
+  let complete = true;
 
   async function worker(){
     while (nextIndex < urls.length) {
-      await preloadAsset(urls[nextIndex++]);
+      if (!await preloadAsset(urls[nextIndex++])) complete = false;
     }
   }
 
   await Promise.all(Array.from({ length: ASSET_PRELOAD_CONCURRENCY }, worker));
+  return complete;
+}
+
+function preloadDeck(){
+  return preloadAssets(fullDeck.flatMap(getCardAssets));
+}
+
+function updateCallerStatus(){
+  const unavailable = [...callerSelect.options].some(option => option.disabled);
+  callerStatus.textContent = unavailable ? 'Las voces nuevas requieren un paquete aprobado y completo.' : '';
+}
+
+async function loadCallerPacks(){
+  try {
+    const response = await fetch('./audio/callers.json');
+    if (!response.ok) return;
+    const approved = await response.json();
+    if (!Array.isArray(approved)) return;
+
+    const names = fullDeck.map(getCardNameFromSrc);
+    const available = [];
+    for (const option of callerSelect.options) {
+      if (!option.disabled || !approved.includes(option.value)) continue;
+      const urls = ['preview', ...names].map(name => getAudioUrl(name, option.value));
+      if (await preloadAssets(urls)) available.push(option);
+    }
+    for (const option of available) option.disabled = false;
+    const saved = localStorage.getItem(CALLER_STORAGE_KEY);
+    if (available.some(option => option.value === saved)) callerSelect.value = saved;
+  } catch (error) {
+    console.warn('[audio] Could not load caller preferences:', error);
+  }
+  updateCallerStatus();
 }
 
 function shuffleDeck(){
@@ -368,13 +409,13 @@ function updateCallerRate(){
   audioPlayer.playbackRate = rate;
 }
 
-function playRecordedCall(name, signal){
+function playRecordedCall(url, signal){
   if (!audioPlayer) {
     audioPlayer = new Audio();
     audioPlayer.preservesPitch = true;
   }
   const player = audioPlayer;
-  player.src = getAudioUrl(name);
+  player.src = url;
   updateCallerRate();
 
   return new Promise(resolve => {
@@ -476,32 +517,45 @@ function speakCall(text, signal){
   });
 }
 
-function announce(name, spokenText = name){
+function runCaller(play, preview = false){
   if (callerController) return;
 
   const controller = new AbortController();
   const { signal } = controller;
   callerController = controller;
+  previewingCaller = preview;
+  btnCallerPreview.disabled = true;
   syncVoicePause();
   stopTicker();
-  playRecordedCall(name, signal)
-    .then(played => {
-      if (!played && !signal.aborted) return speakCall(spokenText, signal);
-    })
+  play(signal)
     .catch(error => console.warn('[audio] Could not announce call:', error))
     .finally(() => {
       if (callerController !== controller) return;
       callerController = null;
-      if (voicePause?.enabled && document.visibilityState === 'visible') {
+      previewingCaller = false;
+      btnCallerPreview.disabled = false;
+      if (!preview && voicePause?.enabled && document.visibilityState === 'visible') {
         nextDealAt = Math.max(nextDealAt, performance.now() + VOICE_PAUSE_GAP_MS);
       }
       startTicker();
     });
 }
 
+function announce(name, spokenText = name){
+  const original = getAudioUrl(name);
+  const clip = name === 'start' ? original : getAudioUrl(name, callerSelect.value);
+  runCaller(async signal => {
+    if (await playRecordedCall(clip, signal) || signal.aborted) return;
+    if (clip !== original && await playRecordedCall(original, signal)) return;
+    if (!signal.aborted) await speakCall(spokenText, signal);
+  });
+}
+
 function stopCaller(){
   const controller = callerController;
   callerController = null;
+  previewingCaller = false;
+  btnCallerPreview.disabled = false;
   controller?.abort();
 }
 
@@ -726,12 +780,35 @@ deckSelect.addEventListener('change', () => {
   preloadUpcomingCards();
 });
 
+callerSelect.addEventListener('change', () => {
+  try {
+    localStorage.setItem(CALLER_STORAGE_KEY, callerSelect.value);
+  } catch (error) {
+    console.warn('[audio] Could not save caller preference:', error);
+  }
+  updateCallerStatus();
+});
+
+btnCallerPreview.addEventListener('click', () => {
+  if (settingsScreen.hidden) return;
+  const caller = callerSelect.value;
+  const clip = caller === 'original' ? getAudioUrl('start') : getAudioUrl('preview', caller);
+  runCaller(async signal => {
+    updateCallerStatus();
+    const played = await playRecordedCall(clip, signal);
+    if (!played && !signal.aborted && callerSelect.value === caller) {
+      callerStatus.textContent = 'No se pudo reproducir la muestra.';
+    }
+  }, true);
+});
+
 function syncSettingsScreen(){
   const open = history.state?.loteriaSettings === true;
   closingSettings = false;
   if (open === !settingsScreen.hidden) return;
 
   if (open) setPaused(true);
+  else if (previewingCaller) stopCaller();
   gameHeader.hidden = open;
   gameMain.hidden = open;
   settingsScreen.hidden = !open;
@@ -844,6 +921,7 @@ async function loadCardMetadata(){
     return;
   }
   remaining = shuffleDeck();
+  void loadCallerPacks();
   // The service worker reloads the page on first activation. Warm its cache on that load.
   if (!navigator.serviceWorker || navigator.serviceWorker.controller) {
     void preloadAsset(getAudioUrl('start'), 'high');

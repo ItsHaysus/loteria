@@ -107,6 +107,30 @@ The bundled MP3 calls use an original synthetic Mexican Spanish female caller. [
 
 Traditional callers often recite humorous, rhyming verses before naming a card. The [CONADE guide to traditional Mexican games](https://historico.conade.gob.mx/eventos/autoctonos2015/paginas/autoctonos_libro.pdf), a [traditional game demonstration](https://www.youtube.com/watch?v=e782OmumlyA), and the [Revista de Literaturas Populares study “Coplas de la lotería en México”](http://rlp.culturaspopulares.org/textos/13/03-Libertad.pdf) document that style. The study records a regional oral version from Ciudad Madero, Tamaulipas; these verses vary by place, so Lotería keeps its short opener and card names while using a lively, clear pregón delivery to preserve game pacing. The finished files are mono MP3s at 24 kHz and 64 kbps.
 
+### Generate and package synthetic callers locally
+
+Original uses the existing recordings, including the intro. **Ajustes → Voz del juego** enables new voices only after every clip in an approved pack is available. A failed card call plays the matching Original recording.
+
+Use Python 3.12, `qwen-tts` 0.1.1, a CUDA-enabled PyTorch runtime, and FFmpeg. The generator takes local checkpoint directories and runs with Hugging Face offline mode. The review samples used VoiceDesign revision `5ecdb67327fd37bb2e042aab12ff7391903235d3` with PyTorch 2.15.0, bfloat16, SDPA, and an RTX 4080. Generation records the exact settings, seed, and WAV hash for each synthetic reference. [Qwen3-TTS inference documentation](https://github.com/QwenLM/Qwen3-TTS/blob/main/README.md)
+
+```sh
+python scripts/generate-caller-voices.py samples \
+  --model /path/to/Qwen3-TTS-12Hz-1.7B-VoiceDesign \
+  --revision 5ecdb67327fd37bb2e042aab12ff7391903235d3 \
+  --output .caller-tts/samples
+```
+
+Audition all four WAVs with the product owner before generating any packs. For each approved voice, use the matching reviewed WAV, its metadata, and a local Qwen3-TTS 12Hz 1.7B Base checkpoint. Pass the Base checkpoint revision and the voice ID (`adult-man`, `adult-woman`, `girl`, or `boy`).
+
+```sh
+python scripts/generate-caller-voices.py pack \
+  --model /path/to/Qwen3-TTS-12Hz-1.7B-Base \
+  --revision YOUR_BASE_REVISION --voice adult-man \
+  --samples .caller-tts/samples --output .caller-tts/packs/adult-man
+```
+
+The pack reuses the synthetic reference to generate one MP3 per card and includes the reviewed clip as `preview.mp3`. Audition the calls for the correct Spanish names, then move the pack directory into `audio/callers/`, register the voice ID in `audio/callers.json`, and run `node tests/check-deck.mjs`. The pack's `provenance.json` records the model revisions and settings. PWA and Android packaging include validated packs alongside the Original recordings.
+
 ## Retained developer tooling
 
 See [api/README.md](api/README.md) for the explicit developer opt-in.

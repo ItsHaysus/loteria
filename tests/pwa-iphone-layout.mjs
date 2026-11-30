@@ -372,6 +372,90 @@ async function verifyDeckArtwork(context) {
   console.log('Artwork selection, fallback, and offline asset cache passed');
 }
 
+async function verifyCallerVoices(context) {
+  const { script: callerPreload } = await bidi('script.addPreloadScript', {
+    contexts: [context],
+    functionDeclaration: `() => {
+      const fetchAsset = window.fetch;
+      window.fetch = (url, options) => {
+        const path = new URL(url, location.href).pathname;
+        if (path.endsWith('/audio/callers.json')) return Promise.resolve(Response.json(['adult-man', 'girl']));
+        if (path.includes('/audio/callers/')) {
+          const missing = path.endsWith('/girl/El%20Gallo.mp3');
+          return Promise.resolve(new Response('test clip', { status: missing ? 404 : 200 }));
+        }
+        return fetchAsset(url, options);
+      };
+    }`,
+  });
+  await bidi('browsingContext.navigate', { context, url: appUrl, wait: 'complete' });
+  await waitFor(`!btnStart.disabled && !callerSelect.querySelector('[value="adult-man"]').disabled`,
+    'A complete approved caller pack was not available');
+  const defaultCaller = await execute(`
+    return callerSelect.value === 'original' && callerSelect.querySelector('[value="girl"]').disabled
+      && callerSelect.querySelector('[value="adult-woman"]').disabled;
+  `);
+  if (!defaultCaller) throw new Error('An incomplete or unapproved voice was available, or Original was not selected');
+
+  await execute(`
+    window.callAttempts = [];
+    window.holdTestCall = false;
+    playRecordedCall = (url, signal) => {
+      callAttempts.push(url);
+      if (holdTestCall) {
+        holdTestCall = false;
+        return new Promise(resolve => {
+          window.finishTestCall = resolve;
+          signal.addEventListener('abort', () => resolve(false), { once: true });
+        });
+      }
+      return Promise.resolve(!url.includes('/adult-man/') || url.endsWith('/preview.mp3'));
+    };
+    delayMs = 60000;
+    btnStart.click();
+  `);
+  await waitFor('!callerController', 'The Original intro did not finish');
+  const liveCall = await execute(`
+    holdTestCall = true;
+    dealOne();
+    window.remainingBeforePreview = remaining.length;
+    window.cardBeforePreview = dealt.at(-1);
+    btnSettings.click();
+    callerSelect.value = 'adult-man';
+    callerSelect.dispatchEvent(new Event('change'));
+    btnCallerPreview.click();
+    return paused && btnCallerPreview.disabled && callAttempts.length === 2
+      && callAttempts[0] === './audio/start.mp3' && !callerController.signal.aborted;
+  `);
+  if (!liveCall) throw new Error('Changing voices or previewing interrupted a live call');
+  await execute('finishTestCall(true)');
+  await waitFor('!btnCallerPreview.disabled', 'The preview stayed disabled after the call');
+  await execute('btnCallerPreview.click()');
+  await waitFor('!callerController && callAttempts.at(-1).endsWith("/adult-man/preview.mp3")', 'The selected voice was not previewed');
+  const sameRound = await execute(`
+    return paused && remaining.length === remainingBeforePreview && dealt.at(-1) === cardBeforePreview;
+  `);
+  if (!sameRound) throw new Error('Preview changed the round');
+
+  await execute('btnCloseSettings.click()');
+  await waitFor('settingsScreen.hidden && paused', 'Closing Settings resumed the round automatically');
+  await execute('btnStart.click(); dealOne()');
+  await waitFor('!callerController && remaining.length === remainingBeforePreview - 1', 'A failed alternate call blocked the round');
+  const fallback = await execute(`
+    const card = getCardNameFromSrc(dealt.at(-1));
+    return callAttempts.at(-2) === getAudioUrl(card, 'adult-man') && callAttempts.at(-1) === getAudioUrl(card);
+  `);
+  if (!fallback) throw new Error('A failed caller clip did not fall back to the matching Original clip');
+  await execute('btnRestart.click()');
+  await waitFor('!callerController && callAttempts.at(-1) === "./audio/start.mp3"', 'Restart changed the Original intro');
+
+  await bidi('browsingContext.navigate', { context, url: appUrl, wait: 'complete' });
+  await waitFor(`!btnStart.disabled && callerSelect.value === 'adult-man'`, 'The available caller selection was lost on reload');
+  await execute("localStorage.removeItem('loteria-caller')");
+  await bidi('script.removePreloadScript', { script: callerPreload });
+  console.log('Caller availability, preview, fallback, restart, and persistence passed');
+}
+
 const tree = await bidi('browsingContext.getTree', {});
 const context = tree.contexts[0].context;
 const outputDir = '/tmp/loteria-iphone-layouts';
@@ -383,6 +467,7 @@ try {
   await verifyCallerPlayback();
   await verifySettings(context);
   await verifyDeckArtwork(context);
+  await verifyCallerVoices(context);
   for (const device of devices.flatMap(device =>
     ['light', 'dark'].map(theme => ({ ...device, theme }))
   )) {

@@ -8,10 +8,11 @@ const pendingAssets = new Map();
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=1.5.8',
-  './script.js?v=1.5.8',
+  './styles.css?v=1.5.9',
+  './script.js?v=1.5.9',
   './ai-clue.js?v=1.4.4',
   './voice-pause.js?v=1.5.8',
+  './audio/callers.json',
   './manifest.webmanifest',
   './icons/loteria-icon.svg',
   './icons/icon-192.png',
@@ -48,7 +49,8 @@ self.addEventListener('fetch', (event) => {
 
   // Recorded calls are immutable assets; cache them after the first warm-up request.
   if (url.pathname.includes('/audio/')) {
-    event.respondWith(serveAudio(event.request));
+    const getResponse = url.pathname.endsWith('.json') ? networkFirst : serveAudio;
+    event.respondWith(getResponse(event.request));
     return;
   }
 

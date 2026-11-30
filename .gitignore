@@ -12,3 +12,4 @@ obj/
 /node_modules/
 /android-web/
 /android-assets/
+/.caller-tts/
