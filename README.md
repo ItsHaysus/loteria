@@ -103,9 +103,33 @@ curl -fsS -o /dev/null http://localhost:8080/audio/El%20%C3%81rbol.mp3
 
 In the browser, click Iniciar and check that the cards appear and recorded calls play. Try pausing, resuming, changing speed, and restarting.
 
-The bundled MP3 calls use an original synthetic Mexican Spanish female caller. [Chatterbox Multilingual es-MX/LatAm](https://huggingface.co/ResembleAI/Chatterbox-Multilingual-es-mx-latam) generated the deck locally, conditioned on a synthetic female Mexican Spanish reference made with [Piper es_MX-claude-high](https://huggingface.co/rhasspy/piper-voices/tree/v1.0.0/es/es_MX/claude/high). The reference line was “¡Buenas, buenas, mi gente! ¡Pongan mucha atención, que ahí les va… la Garza!” Chatterbox used Spanish (`es`), exaggeration 1.25, temperature 0.8, and CFG weight 0.5. No real person's voice was used.
+Hombre is the existing default caller, including the original intro and every original card recording. The male Mexican Spanish recordings were restored from `5f221b2`, which documented local Qwen3-TTS VoiceDesign and Base generation. [Original caller generation record](https://github.com/ItsHaysus/loteria/blob/5f221b2ce38e595a8876a2fe83508ace0ea7c23a/README.md)
 
 Traditional callers often recite humorous, rhyming verses before naming a card. The [CONADE guide to traditional Mexican games](https://historico.conade.gob.mx/eventos/autoctonos2015/paginas/autoctonos_libro.pdf), a [traditional game demonstration](https://www.youtube.com/watch?v=e782OmumlyA), and the [Revista de Literaturas Populares study “Coplas de la lotería en México”](http://rlp.culturaspopulares.org/textos/13/03-Libertad.pdf) document that style. The study records a regional oral version from Ciudad Madero, Tamaulipas; these verses vary by place, so Lotería keeps its short opener and card names while using a lively, clear pregón delivery to preserve game pacing. The finished files are mono MP3s at 24 kHz and 64 kbps.
+
+### Generate and package synthetic callers locally
+
+**Ajustes → Voz del juego** keeps Hombre as the default and enables Mujer, Niña, and Niño once every clip in the respective pack is available. Every voice uses Hombre's existing intro. A failed card call plays Hombre's recording of that card.
+
+Use Python 3.12, `qwen-tts` 0.1.1, a CUDA-enabled PyTorch runtime, and FFmpeg. The generator takes local checkpoint directories and runs with Hugging Face offline mode. The review samples used VoiceDesign revision `5ecdb67327fd37bb2e042aab12ff7391903235d3` with PyTorch 2.15.0, bfloat16, SDPA, and an RTX 4080. Generation records the exact settings, seed, and WAV hash for each synthetic reference. [Qwen3-TTS inference documentation](https://github.com/QwenLM/Qwen3-TTS/blob/main/README.md)
+
+```sh
+python scripts/generate-caller-voices.py samples \
+  --model /path/to/Qwen3-TTS-12Hz-1.7B-VoiceDesign \
+  --revision 5ecdb67327fd37bb2e042aab12ff7391903235d3 \
+  --output .caller-tts/samples
+```
+
+Audition the three WAVs with the product owner before generating packs. For each approved voice, use the matching WAV and metadata with the Qwen3-TTS 12Hz 1.7B Base checkpoint. Pass the checkpoint revision and the voice ID (`adult-woman`, `girl`, or `boy`). [Qwen3-TTS Base checkpoint](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base/tree/fd4b254389122332181a7c3db7f27e918eec64e3)
+
+```sh
+python scripts/generate-caller-voices.py pack \
+  --model /path/to/Qwen3-TTS-12Hz-1.7B-Base \
+  --revision fd4b254389122332181a7c3db7f27e918eec64e3 --voice adult-woman \
+  --samples .caller-tts/samples --output .caller-tts/packs/adult-woman --batch-size 8
+```
+
+The pack reuses the synthetic reference to generate one MP3 per card and includes the reviewed clip as `preview.mp3`. Audition the calls for the correct Spanish names, then move the pack directory into `audio/callers/`, register the voice ID in `audio/callers.json`, and run `node tests/check-deck.mjs`. The pack's `provenance.json` records the model revisions and settings. PWA and Android packaging include validated packs alongside the Original recordings.
 
 ## Retained developer tooling
 
