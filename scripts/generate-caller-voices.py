@@ -14,7 +14,6 @@ os.environ["HF_HUB_OFFLINE"] = "1"
 ROOT = Path(__file__).resolve().parents[1]
 REFERENCE_TEXT = "¡Buenas! Escuchen con atención. ¡El gallo! ¡La garza! ¡La estrella!"
 PROFILES = {
-    "adult-man": "An adult man with a warm low speaking voice, confident and friendly.",
     "adult-woman": "An adult woman with a bright, expressive mid-range voice, warm and lively.",
     "girl": "A cheerful young girl with a light, higher-pitched voice, clear and natural.",
     "boy": "An enthusiastic young boy with a clear, youthful speaking voice and a playful cadence.",
@@ -25,6 +24,7 @@ STYLE = (
     "Clean, dry voice without music or background noise."
 )
 GENERATION = {"do_sample": True, "temperature": 0.85, "top_p": 0.95, "top_k": 50, "max_new_tokens": 512}
+SPOKEN_NAMES = {"El Violoncello": "El violonchelo"}
 
 
 def sha256(path):
@@ -113,10 +113,12 @@ def pack(args, output):
     for offset in range(0, len(names), args.batch_size):
         batch = names[offset:offset + args.batch_size]
         waves, rate = model.generate_voice_clone(
-            text=[f"¡{name}!" for name in batch], language="Spanish", voice_clone_prompt=prompt, **GENERATION,
+            text=[f"¡{SPOKEN_NAMES.get(name, name)}!" for name in batch],
+            language="Spanish", voice_clone_prompt=prompt, **GENERATION,
         )
         for name, waveform in zip(batch, waves, strict=True):
             mp3(output / f"{name}.mp3", waveform, rate)
+        print(f"{args.voice}: {offset + len(batch)}/{len(names)} card calls", flush=True)
 
     import soundfile as sf
 
@@ -140,7 +142,7 @@ def main():
         subcommand.add_argument("--revision", required=True, help="Exact revision of the local checkpoint")
         subcommand.add_argument("--output", type=Path, required=True)
         subcommand.add_argument("--device", default="cuda:0")
-        subcommand.add_argument("--seed", type=int, default=2601)
+        subcommand.add_argument("--seed", type=int, default=2602 if command == "samples" else 2601)
         if command == "pack":
             subcommand.add_argument("--voice", required=True, choices=PROFILES)
             subcommand.add_argument("--samples", required=True, type=Path, help="Reviewed VoiceDesign WAV directory")

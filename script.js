@@ -384,7 +384,7 @@ async function loadCallerPacks(){
     const saved = localStorage.getItem(CALLER_STORAGE_KEY);
     if (available.some(option => option.value === saved)) callerSelect.value = saved;
   } catch (error) {
-    console.warn('[audio] Could not load caller preferences:', error);
+    console.warn('[audio] Could not load caller packs:', error);
   }
   updateCallerStatus();
 }

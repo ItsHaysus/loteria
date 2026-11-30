@@ -17,7 +17,7 @@ for (const file of deck) {
 }
 
 const approved = JSON.parse(await readFile(new URL('../audio/callers.json', import.meta.url), 'utf8'));
-const callerOptions = new Set(['adult-man', 'adult-woman', 'girl', 'boy']);
+const callerOptions = new Set(['adult-woman', 'girl', 'boy']);
 if (!Array.isArray(approved) || new Set(approved).size !== approved.length
   || approved.some(caller => !callerOptions.has(caller))) {
   throw new Error('audio/callers.json must list unique approved caller IDs');
