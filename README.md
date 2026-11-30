@@ -62,6 +62,26 @@ deno run \
 
 Use a physical iPhone to verify Mobile Safari and Home Screen playback.
 
+### Verify the “¡Buenas!” pause
+
+Run `node --test tests/voice-pause.test.mjs` to check recognition events, consent, and failure handling with a simulated recognizer. For the real-device check, serve the repository over HTTPS on a development origin and open `/tests/voice-pause-device.html` in Safari. Install that test page as a Home Screen web app and repeat the test from its icon. The test page uses the same on-device recognition code and the original calls.
+
+1. Tap **Use microphone** and say “¡Buenas!” before playing audio. If Spanish needs to be prepared, confirm the language-pack download with **Prepare Spanish**, then tap **Use microphone** again.
+2. Play the intro and three card calls. Confirm that the command count stays unchanged during playback, including the “Buenas” in the intro. Say “¡Buenas!” after each call finishes and check that the count increases. Background the app, return, and check for another result. Record the OS and browser versions, launch context, final results, and any false triggers or missed commands. If the status is `unsupported`, record that result and verify manual play in the installed game.
+3. On devices that return results, install the game from its own URL and opt in from **Ajustes**. Test quiet speech, normal conversation, and table noise. After a voice pause, verify the same card and remaining count and use **Continuar** to resume. Check that disabling the mic or denying its permission leaves the manual controls working.
+
+#### Physical iPhone results
+
+Tested PWA 1.5.8 over HTTPS on November 29, 2026.
+
+| Device / OS | Launch context | On-device recognizer API | Microphone prompt | Intro and card behavior | Background return | Final “¡Buenas!” result |
+| --- | --- | --- | --- | --- | --- | --- |
+| iPhone17,2 / iOS 27.2.1 | Voice test in Safari tab | `unsupported` | Not measured | Not measured | Not measured | Not measured. Recognition unavailable. |
+| iPhone17,2 / iOS 27.2.1 | Voice test from the Home Screen | `unsupported` | Not measured | Not measured | Not measured | Not measured. Recognition unavailable. |
+| iPhone17,2 / iOS 27.2.1 | Lotería from the Home Screen | **Ajustes** reported recognition unavailable | Not measured | Recorded card audio played. Start, pause, and resume worked in the same round. Intro behavior was not measured. | Not measured | Not measured. Recognition unavailable. |
+
+The iPhone supported manual play only in the tested build. Misses and false triggers under table noise were not measured. The issue remains open pending final results before and after caller playback with on-device or approved browser-managed recognition. [Issue #27](https://github.com/ItsHaysus/loteria/issues/27)
+
 ## Run locally with Docker
 
 From the repository root, build the image and run it with Docker running.

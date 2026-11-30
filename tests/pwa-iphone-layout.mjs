@@ -210,6 +210,22 @@ async function verifyCallerPlayback() {
 
 async function verifySettings(context) {
   const url = `${appUrl}?ai=dev`;
+  const { script: microphonePreload } = await bidi('script.addPreloadScript', {
+    contexts: [context],
+    functionDeclaration: `() => {
+      window.microphoneRequests = 0;
+      // Model a browser that exposes recognition without the on-device controls.
+      class BrowserManagedRecognition {
+        start() { window.microphoneRequests += 1; }
+      }
+      window.SpeechRecognition = BrowserManagedRecognition;
+      window.webkitSpeechRecognition = BrowserManagedRecognition;
+      navigator.mediaDevices.getUserMedia = () => {
+        window.microphoneRequests += 1;
+        return Promise.reject(new Error('Unexpected microphone request'));
+      };
+    }`,
+  });
   await bidi('browsingContext.setViewport', { context, viewport: { width: 320, height: 667 } });
   await bidi('browsingContext.navigate', { context, url, wait: 'complete' });
   await waitFor('!btnStart.disabled && cardMetadataByFile.size === 54', 'The Settings test could not load the deck');
@@ -223,6 +239,11 @@ async function verifySettings(context) {
       && document.documentElement.scrollWidth === innerWidth;
   `);
   if (!idleSettings) throw new Error('Settings did not open correctly on a narrow viewport');
+  const unavailableVoice = await execute(`
+    return microphoneControls.hidden && microphoneStatus.textContent.includes('no disponible')
+      && microphoneRequests === 0;
+  `);
+  if (!unavailableVoice) throw new Error('Settings exposed unsupported voice recognition or requested the microphone');
   await execute('btnCloseSettings.click()');
   await waitFor('settingsScreen.hidden && document.activeElement === btnSettings && !started',
     'Returning from Settings started a round or lost focus');
@@ -230,10 +251,19 @@ async function verifySettings(context) {
   await waitFor(`!btnStart.disabled && themeSelect.value === 'dark' && document.documentElement.dataset.theme === 'dark'
     && cardMetadataByFile.size === 54`, 'The theme did not persist');
 
-  await execute(`
+  const manualControls = await execute(`
     announce = () => {};
     delayMs = 60000;
     btnStart.click();
+    const canStart = started && !paused && !btnStart.disabled;
+    btnStart.click();
+    const canPause = paused && !btnStart.disabled;
+    btnStart.click();
+    return canStart && canPause && started && !paused && !btnStart.disabled && microphoneRequests === 0;
+  `);
+  if (!manualControls) throw new Error('Unsupported voice recognition interfered with manual start, pause, or resume');
+
+  await execute(`
     dealOne();
     dealOne();
     window.beforeSettings = {
@@ -274,7 +304,8 @@ async function verifySettings(context) {
   await waitFor('!pendingClue && dealt.length === 3 && dealt.at(-1) === beforeSettings.next && remaining.length === 51',
     'Resume did not reveal the reserved card exactly once');
   await execute("localStorage.removeItem('loteria-theme')");
-  console.log('Settings navigation, theme, and pending-clue pause passed');
+  await bidi('script.removePreloadScript', { script: microphonePreload });
+  console.log('Settings navigation, unsupported microphone fallback, theme, and pending-clue pause passed');
 }
 
 async function verifyDeckArtwork(context) {

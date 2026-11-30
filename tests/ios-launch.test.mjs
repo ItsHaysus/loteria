@@ -23,7 +23,7 @@ test('the HTML shows the install guide and hides gameplay before scripts run', (
   for (const id of ['game-header', 'game-main', 'settings-screen', 'pwa-version']) {
     assert.match(html, new RegExp(`id="${id}"[^>]*\\shidden`));
   }
-  assert.doesNotMatch(html, /<script[^>]+src="(?:ai-clue|script)\.js/);
+  assert.doesNotMatch(html, /<script[^>]+src="(?:ai-clue|voice-pause|script)\.js/);
 });
 
 for (const { name, gated = false, displayMode = 'browser', ...navigator } of scenarios) {
@@ -49,7 +49,7 @@ for (const { name, gated = false, displayMode = 'browser', ...navigator } of sce
     for (const id of ['game-header', 'game-main', 'pwa-version']) {
       assert.equal(elements[id].hidden, gated);
     }
-    assert.deepEqual(scripts.map(script => script.src.split('?')[0]), gated ? [] : ['ai-clue.js', 'script.js']);
+    assert.deepEqual(scripts.map(script => script.src.split('?')[0]), gated ? [] : ['ai-clue.js', 'voice-pause.js', 'script.js']);
     assert.ok(scripts.every(script => script.async === false));
   });
 }
