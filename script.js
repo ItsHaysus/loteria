@@ -17,7 +17,7 @@ const CLUE_DISPLAY_MS = 1800;
 const CALLER_STALL_TIMEOUT_MS = 5000;
 const SPOKEN_CALL_TIMEOUT_MS = 8000;
 const VOICE_PAUSE_GAP_MS = 2200;
-const NATIVE_VOICE_PAUSE_GAP_MS = 4500;
+const KEYWORD_VOICE_PAUSE_GAP_MS = 4500;
 const ASSET_PRELOAD_CONCURRENCY = 4;
 const UPCOMING_CARD_COUNT = 3;
 const INTRO_CALL = 'Corre y se va con';
@@ -545,7 +545,7 @@ function runCaller(play, preview = false){
       previewingCaller = false;
       btnCallerPreview.disabled = false;
       if (!preview && voicePause?.enabled && document.visibilityState === 'visible') {
-        const gap = voicePause.native ? NATIVE_VOICE_PAUSE_GAP_MS : VOICE_PAUSE_GAP_MS;
+        const gap = (voicePause.native || voicePause.keyword) ? KEYWORD_VOICE_PAUSE_GAP_MS : VOICE_PAUSE_GAP_MS;
         nextDealAt = Math.max(nextDealAt, performance.now() + gap);
       }
       startTicker();

@@ -117,6 +117,12 @@ Tested PWA 1.5.8 over HTTPS on November 29, 2026.
 
 The iPhone supported manual play only in the tested build. Misses and false triggers under table noise were not measured. The issue remains open pending final results before and after caller playback with on-device or approved browser-managed recognition. [Issue #27](https://github.com/ItsHaysus/loteria/issues/27)
 
+### Voice pause in the installed PWA
+
+In the installed Home Screen game, open **Ajustes → Usar micrófono**. Select **Preparar español** once to download about 19 MB of model and runtime files, then enable the microphone and allow access. After setup, say “¡Buenas!” between calls to pause. Detection runs on the phone. The IPA uses Apple’s native speech recognizer.
+
+The deployed browser assets in `pwa-voice/` are generated with `node scripts/build-pwa-keyword-test.mjs pwa-voice --gameplay`. When replacing those assets, advance the voice cache version in the browser session and service worker together.
+
 ### Evaluate offline “¡Buenas!” detection for the PWA
 
 The browser microphone test for [issue #45](https://github.com/ItsHaysus/loteria/issues/45) runs a pinned Spanish keyword model in a WebAssembly worker. Building the test downloads the model. Once served, the page reads the model from its own origin and processes microphone audio locally.

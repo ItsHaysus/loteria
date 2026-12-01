@@ -246,6 +246,7 @@ private final class VoicePauseSession {
         let continuation = input.continuation
         let sampleRateRatio = format.sampleRate / sourceFormat.sampleRate
         node.installTap(onBus: 0, bufferSize: Self.bufferSize, format: sourceFormat) { buffer, _ in
+            Self.boostQuietInput(buffer)
             let capacity = AVAudioFrameCount(ceil(Double(buffer.frameLength) * sampleRateRatio)) + 1
             guard let converted = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: capacity) else { return }
             var consumed = false
@@ -275,6 +276,31 @@ private final class VoicePauseSession {
         restoreAudioSession = nil
         input.continuation.finish()
         Task { await analyzer.cancelAndFinishNow() }
+    }
+
+    private nonisolated static func boostQuietInput(_ buffer: AVAudioPCMBuffer) {
+        guard let channels = buffer.floatChannelData, buffer.frameLength > 0 else { return }
+        let frames = Int(buffer.frameLength)
+        let channelCount = Int(buffer.format.channelCount)
+        let stride = buffer.stride
+        var peak: Float = 0
+        var squares: Float = 0
+        for channel in 0..<channelCount {
+            for frame in 0..<frames {
+                let sample = channels[channel][frame * stride]
+                peak = max(peak, abs(sample))
+                squares += sample * sample
+            }
+        }
+        guard peak > 0 else { return }
+        let rms = sqrt(squares / Float(frames * channelCount))
+        let gain = min(6, 0.08 / rms, 0.95 / peak)
+        guard gain > 1 else { return }
+        for channel in 0..<channelCount {
+            for frame in 0..<frames {
+                channels[channel][frame * stride] *= gain
+            }
+        }
     }
 
     private enum AudioError: Error { case unavailable }
