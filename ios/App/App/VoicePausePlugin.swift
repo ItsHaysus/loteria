@@ -110,16 +110,33 @@ final class VoicePausePlugin: CAPPlugin, CAPBridgedPlugin {
                 }
 
                 call.resolve()
+                var pendingCommand: Task<Void, Never>?
+                defer { pendingCommand?.cancel() }
                 do {
                     for try await result in transcriber.results {
                         guard sessionID == id else { return }
-                        guard result.isFinal else { continue }
                         let command = String(result.text.characters).lowercased()
                             .trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
-                        if command == "buenas" {
-                            endSession()
-                            notifyListeners("speech", data: ["id": id, "command": true])
+                        guard command == "buenas" else {
+                            pendingCommand?.cancel()
+                            pendingCommand = nil
+                            continue
+                        }
+                        if result.isFinal {
+                            completeCommand(id)
                             return
+                        }
+                        // The final result may come after the next card. Give the
+                        // recognizer time to replace partial text with a longer phrase.
+                        if pendingCommand == nil {
+                            pendingCommand = Task { @MainActor in
+                                do {
+                                    try await Task.sleep(for: .milliseconds(450))
+                                    self.completeCommand(id)
+                                } catch {
+                                    // A later result superseded this command.
+                                }
+                            }
                         }
                     }
                     finishSession(id, error: nil)
@@ -156,6 +173,12 @@ final class VoicePausePlugin: CAPPlugin, CAPBridgedPlugin {
         cancelSession = nil
     }
 
+    @MainActor private func completeCommand(_ id: Int) {
+        guard sessionID == id else { return }
+        endSession()
+        notifyListeners("speech", data: ["id": id, "command": true])
+    }
+
     @MainActor private func finishSession(_ id: Int, error: String?) {
         guard sessionID == id else { return }
         endSession()
@@ -170,7 +193,7 @@ final class VoicePausePlugin: CAPPlugin, CAPBridgedPlugin {
               let locale = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: language)) else {
             return nil
         }
-        return SpeechTranscriber(locale: locale, preset: .transcription)
+        return SpeechTranscriber(locale: locale, preset: .progressiveTranscription)
     }
 }
 
