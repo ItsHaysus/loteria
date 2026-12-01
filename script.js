@@ -138,7 +138,7 @@ const voicePause = window.LoteriaVoicePause?.create({
   onStatus: ({ state, enabled, canPrepare }) => {
     microphoneControls.hidden = state === 'unsupported';
     microphoneStatus.textContent = MICROPHONE_STATUS[state];
-    btnMicrophone.setAttribute('aria-pressed', String(enabled));
+    btnMicrophone.textContent = enabled ? 'No usar micrófono' : 'Usar micrófono';
     btnPrepareSpeech.hidden = !canPrepare;
     gameMicrophoneStatus.hidden = !enabled && state !== 'blocked' && state !== 'error';
     gameMicrophoneStatus.textContent = MICROPHONE_STATUS[state];
