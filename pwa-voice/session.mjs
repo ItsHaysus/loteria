@@ -1,12 +1,18 @@
 import { createKeywordSpotter } from './engine.js';
 
 const base = new URL('./', import.meta.url);
-const files = ['session.mjs', 'engine.js', 'detector-worker.js', 'prebuilt/kws.wasm', 'model.data', 'model.json', 'capture.js'];
-const keywords = [{ label: 'buenas', threshold: 0.15, matches: [{ tokens: ['▁buen', 'a', 's'] }] }];
+const files = ['engine.js', 'detector-worker.js', 'prebuilt/kws.wasm', 'model.data', 'model.json', 'capture.js'];
+const keywords = [{ label: 'buenas', threshold: 0.12, matches: [{ tokens: ['▁buen', 'a', 's'] }] }];
 const cacheName = 'loteria-pwa-voice-v1';
 let context;
 let detector;
 let detectorPromise;
+let microphone;
+
+export function releaseMicrophone() {
+  microphone?.getTracks().forEach(track => track.stop());
+  microphone = null;
+}
 
 async function loadDetector() {
   const cache = await caches.open(cacheName);
@@ -15,7 +21,7 @@ async function loadDetector() {
     if (!response) throw new Error('Missing Spanish voice model');
     return name === 'model.data' ? response.arrayBuffer() : response.json();
   }));
-  return createKeywordSpotter({ model: { data, metadata }, keywords }, {
+  return createKeywordSpotter({ model: { data, metadata }, keywords, maxActivePaths: 8 }, {
     worker: new Worker(new URL('detector-worker.js', base), { type: 'module' }),
   });
 }
@@ -51,15 +57,22 @@ export async function listen({ signal, onStart, onCommand, onError }) {
   await detector.reset();
   signal.throwIfAborted();
 
-  const media = await navigator.mediaDevices.getUserMedia({
-    audio: { channelCount: 1, autoGainControl: true, noiseSuppression: true },
-  });
-  const stopTracks = () => media.getTracks().forEach(track => track.stop());
-  if (signal.aborted) {
-    stopTracks();
-    return;
+  if (!microphone?.getAudioTracks().some(track => track.readyState === 'live')) {
+    const media = await navigator.mediaDevices.getUserMedia({
+      audio: { channelCount: 1, autoGainControl: true, noiseSuppression: true },
+    });
+    if (signal.aborted) {
+      media.getTracks().forEach(track => track.stop());
+      return;
+    }
+    microphone = media;
   }
-  signal.addEventListener('abort', stopTracks, { once: true });
+  const media = microphone;
+  const tracks = media.getAudioTracks();
+  for (const track of tracks) track.enabled = true;
+  signal.addEventListener('abort', () => {
+    for (const track of tracks) track.enabled = false;
+  }, { once: true });
 
   const source = context.createMediaStreamSource(media);
   const capture = new AudioWorkletNode(context, 'keyword-capture');

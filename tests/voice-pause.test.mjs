@@ -211,3 +211,38 @@ test('the iOS bridge enables native voice and ignores events from an expired lis
   assert.equal(app.pauseCount, 1);
   assert.deepEqual(stopped, [1, 2]);
 });
+
+test('the PWA shows the saved mic preference on launch without capturing and can clear it', async () => {
+  const key = 'loteria-pwa-microphone';
+  const preferences = new Map([[key, 'on']]);
+  const window = {
+    navigator: { standalone: true, mediaDevices: {
+      getUserMedia: () => assert.fail('requested microphone on launch'),
+    } },
+    localStorage: {
+      getItem: name => preferences.get(name),
+      removeItem: name => preferences.delete(name),
+    },
+    isSecureContext: true,
+    caches: {},
+    AudioWorkletNode: class {},
+    AudioContext: class {},
+    Worker: class {},
+    WebAssembly: {},
+  };
+  runInNewContext(source, { window, clearTimeout });
+  let status;
+  const voice = window.LoteriaVoicePause.create({
+    onPause: () => assert.fail('unexpected pause'),
+    onStatus: update => { status = update; },
+  });
+
+  assert.equal(status.state, 'restore');
+  assert.equal(status.selected, true);
+  assert.equal(voice.enabled, false);
+  await voice.toggle();
+  voice.restore();
+  assert.equal(status.state, 'off');
+  assert.equal(status.selected, false);
+  assert.equal(preferences.has(key), false);
+});

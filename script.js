@@ -122,6 +122,7 @@ const btnPrepareSpeech = document.getElementById('btn-prepare-speech');
 const MICROPHONE_STATUS = {
   unsupported: 'Reconocimiento de voz en el dispositivo no disponible.',
   off: 'Micrófono desactivado.',
+  restore: 'Preferencia guardada. El micrófono se activará al iniciar la partida.',
   checking: 'Comprobando el reconocimiento en español…',
   needsPack: 'El dispositivo necesita preparar el español. Este paso puede descargar un paquete de idioma.',
   preparing: 'Preparando el español…',
@@ -136,19 +137,24 @@ const MICROPHONE_STATUS = {
 };
 const voicePause = window.LoteriaVoicePause?.create({
   onPause: () => setPaused(true, 'boardCheck'),
-  onStatus: ({ state, enabled, canPrepare }) => {
+  onStatus: ({ state, enabled, selected = enabled, canPrepare }) => {
     microphoneControls.hidden = state === 'unsupported';
     microphoneStatus.textContent = MICROPHONE_STATUS[state];
-    btnMicrophone.textContent = enabled ? 'No usar micrófono' : 'Usar micrófono';
+    btnMicrophone.textContent = selected ? 'No usar micrófono' : 'Usar micrófono';
     btnPrepareSpeech.hidden = !canPrepare;
     gameMicrophoneStatus.hidden = !enabled && state !== 'blocked' && state !== 'error';
     gameMicrophoneStatus.textContent = MICROPHONE_STATUS[state];
+    if (state === 'listening' && voicePause.keyword) {
+      nextDealAt = Math.max(nextDealAt, performance.now() + KEYWORD_VOICE_PAUSE_GAP_MS);
+      startTicker();
+    }
   },
 });
 
 function syncVoicePause(){
-  voicePause?.setListening(started && !paused && remaining.length > 0 && !callerController
-    && settingsScreen.hidden && document.visibilityState === 'visible');
+  const active = started && !paused && remaining.length > 0
+    && settingsScreen.hidden && document.visibilityState === 'visible';
+  voicePause?.setListening(active && !callerController, active && !previewingCaller);
 }
 
 btnMicrophone.addEventListener('click', () => voicePause?.toggle());
@@ -734,6 +740,7 @@ function restartGame(){
 
 // Controls
 btnStart.addEventListener('click', () => {
+  if (!started || paused) voicePause?.restore();
   if (!started) {
     beginGame();
     return;
@@ -741,7 +748,10 @@ btnStart.addEventListener('click', () => {
   setPaused(!paused);
 });
 
-btnRestart.addEventListener('click', restartGame);
+btnRestart.addEventListener('click', () => {
+  voicePause?.restore();
+  restartGame();
+});
 
 btnFaster.addEventListener('click', () => {
   delayMs = Math.max(MIN_DELAY_MS, delayMs - 1000);
