@@ -49,14 +49,14 @@ The existing `v1.0.0` APK is debug-signed, so it must be uninstalled before inst
 
 ## Build the iOS app
 
-The Capacitor iOS app bundles the game, card art and recorded calls for offline play. It does not include AI clues. On a Mac with Xcode and Node.js 22 or later, run:
+The Capacitor iOS app bundles the game, card art and recorded calls for offline play. It does not include AI clues. On a Mac with Xcode 26 or later and Node.js 22 or later, run:
 
 ```sh
 npm ci
 npm run ios:open
 ```
 
-This stages the web assets, syncs the native project and opens it in Xcode. Select a simulator or configure a signing team and bundle identifier for a physical device, then run the App scheme. Run `npm run ios:sync` after changing game assets before building in Xcode. The iOS shell uses the same manual controls and settings as the web game; microphone voice commands depend on the web view’s on-device speech recognition support. See the installed IPA findings below. Verify recorded audio and gameplay on a physical device before release.
+This stages the web assets, syncs the native project and opens it in Xcode. Select a simulator or configure a signing team and bundle identifier for a physical device, then run the App scheme. Run `npm run ios:sync` after changing game assets before building in Xcode. The iOS shell uses the same manual controls and settings as the web game, with native on-device voice pause on supported iPhones running iOS 26 or later. Verify recorded audio and gameplay on a physical device before release.
 
 ### iOS verification and release
 
@@ -76,12 +76,11 @@ For distribution, use an Apple Developer team and an App Store Connect app recor
 
 ### Voice pause in an installed iOS IPA
 
-The game enables voice pause only when the web view exposes both `SpeechRecognition.available()` and `processLocally`. It checks `es-MX`, `es-ES`, and `es` for on-device processing before starting the microphone. If the browser lacks the required API, the game hides the microphone controls and the manual pause controls remain available.
+On a supported iPhone running iOS 26 or later, open **Ajustes → Usar micrófono**. If prompted, tap **Preparar español** to download the system model, then tap **Usar micrófono** again and grant microphone access. Start a game and say **“¡Buenas!”** on its own after a caller finishes. The app pauses the round so you can check the board.
 
-A development-signed Release IPA installed on an iPhone 16 Pro Max running iOS 27.2.1 exposed `webkitSpeechRecognition` in the Capacitor web view, but exposed neither `available()` nor `processLocally`. The game therefore rejects that implementation before it requests microphone access. Changing microphone permissions alone cannot supply the missing web API. The probe also checked native `SFSpeechRecognizer.supportsOnDeviceRecognition`, which returned false for all three locale identifiers on this device as configured. The probe queried API capabilities without recording audio.
+The installed app uses Apple’s native SpeechAnalyzer. Recognition stays on the iPhone after the one-time model download. The app listens between calls during active play and stops listening during calls, while paused, in settings, or when the app leaves the foreground. Manual pause remains available when the feature is off, permission is denied, or no supported Spanish model is available. [Apple’s SpeechAnalyzer documentation](https://developer.apple.com/documentation/speech/speechanalyzer)
 
-For a native implementation, evaluate on-device support for Spanish on the target devices before replacing the browser path. If using `SFSpeechRecognizer`, check its on-device capability before setting `requiresOnDeviceRecognition`, add speech and microphone usage descriptions, and verify that saying “buenas” between calls pauses the game in an installed IPA with networking disabled. [Apple’s on-device speech recognizer documentation](https://developer.apple.com/documentation/speech/sfspeechrecognizer/supportsondevicerecognition)
-
+The earlier IPA relied on Web Speech in Capacitor. On an iPhone 16 Pro Max running iOS 27.2.1, the web view exposed a prefixed speech constructor without the local recognition API required by the game. Native speech in the IPA bypasses that limitation. The browser version still uses its existing on-device Web Speech checks.
 
 ## Install on iPhone
 

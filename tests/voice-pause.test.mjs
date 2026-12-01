@@ -5,7 +5,7 @@ import { runInNewContext } from 'node:vm';
 
 const source = await readFile(new URL('../voice-pause.js', import.meta.url), 'utf8');
 
-function setup({ status = () => 'available', localOnly = true } = {}) {
+function setup({ status = () => 'available', localOnly = true, nativePlugin } = {}) {
   const sessions = [];
   const timers = new Map();
   const installs = [];
@@ -42,6 +42,9 @@ function setup({ status = () => 'available', localOnly = true } = {}) {
 
   if (localOnly) Recognition.prototype.processLocally = false;
   const window = { webkitSpeechRecognition: Recognition };
+  if (nativePlugin) {
+    window.Capacitor = { getPlatform: () => 'ios', Plugins: { VoicePause: nativePlugin } };
+  }
   runInNewContext(source, {
     window,
     setTimeout: callback => {
@@ -161,4 +164,50 @@ test('permission denial and stalled starts disable the mic without another promp
   assert.equal(stalled.status.state, 'error');
   assert.equal(stalled.voice.enabled, false);
   assert.equal(stalled.timers.size, 0);
+});
+
+test('the iOS bridge enables native voice and ignores events from an expired listening window', async () => {
+  const listeners = [];
+  const started = [];
+  const stopped = [];
+  let granted = false;
+  const app = setup({
+    localOnly: false,
+    nativePlugin: {
+      availability: async () => ({ status: 'available' }),
+      authorize: async () => ({ granted }),
+      addListener: async (_, callback) => {
+        listeners.push(callback);
+        return { remove: async () => {} };
+      },
+      start: async ({ id, language }) => {
+        assert.equal(language, 'es-MX');
+        started.push(id);
+      },
+      stop: async ({ id }) => stopped.push(id),
+    },
+  });
+  const settle = () => new Promise(resolve => setImmediate(resolve));
+
+  app.voice.setListening(true);
+  await app.voice.toggle();
+  assert.equal(app.status.state, 'blocked');
+  assert.deepEqual(started, []);
+
+  granted = true;
+  await app.voice.toggle();
+  await settle();
+  assert.equal(app.status.state, 'listening');
+  app.voice.setListening(false);
+  app.voice.setListening(true);
+  await settle();
+  assert.deepEqual(started, [1, 2]);
+  assert.deepEqual(stopped, [1]);
+
+  listeners[0]({ id: 1, command: true });
+  listeners[1]({ id: 1, command: true });
+  assert.equal(app.pauseCount, 0);
+  listeners[1]({ id: 2, command: true });
+  assert.equal(app.pauseCount, 1);
+  assert.deepEqual(stopped, [1, 2]);
 });
