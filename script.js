@@ -17,6 +17,7 @@ const CLUE_DISPLAY_MS = 1800;
 const CALLER_STALL_TIMEOUT_MS = 5000;
 const SPOKEN_CALL_TIMEOUT_MS = 8000;
 const VOICE_PAUSE_GAP_MS = 2200;
+const NATIVE_VOICE_PAUSE_GAP_MS = 3500;
 const ASSET_PRELOAD_CONCURRENCY = 4;
 const UPCOMING_CARD_COUNT = 3;
 const INTRO_CALL = 'Corre y se va con';
@@ -121,7 +122,7 @@ const MICROPHONE_STATUS = {
   unsupported: 'Reconocimiento de voz en el dispositivo no disponible.',
   off: 'Micrófono desactivado.',
   checking: 'Comprobando el reconocimiento en español…',
-  needsPack: 'El navegador necesita preparar el español. Este paso puede descargar un paquete de idioma.',
+  needsPack: 'El dispositivo necesita preparar el español. Este paso puede descargar un paquete de idioma.',
   preparing: 'Preparando el español…',
   ready: 'Español listo. Ya puedes activar el micrófono.',
   prepareFailed: 'No se pudo preparar el español. Puedes volver a intentarlo.',
@@ -129,7 +130,7 @@ const MICROPHONE_STATUS = {
   waiting: 'Micrófono activado. En espera.',
   starting: 'Iniciando el micrófono…',
   listening: 'Micrófono escuchando.',
-  blocked: 'El navegador no permite usar el micrófono. Revisa sus permisos.',
+  blocked: 'El micrófono no tiene permiso. Revisa los permisos en Ajustes.',
   error: 'No se pudo usar el micrófono. Puedes reactivarlo en Ajustes.',
 };
 const voicePause = window.LoteriaVoicePause?.create({
@@ -535,7 +536,8 @@ function runCaller(play, preview = false){
       previewingCaller = false;
       btnCallerPreview.disabled = false;
       if (!preview && voicePause?.enabled && document.visibilityState === 'visible') {
-        nextDealAt = Math.max(nextDealAt, performance.now() + VOICE_PAUSE_GAP_MS);
+        const gap = voicePause.native ? NATIVE_VOICE_PAUSE_GAP_MS : VOICE_PAUSE_GAP_MS;
+        nextDealAt = Math.max(nextDealAt, performance.now() + gap);
       }
       startTicker();
     });

@@ -7,8 +7,62 @@
   const START_TIMEOUT_MS = 3000;
   const LISTEN_TIMEOUT_MS = 8000;
 
+  // Match the browser recognition events so both platforms use the same game lifecycle.
+  function nativeRecognition(plugin) {
+    let nextID = 0;
+    return class {
+      static async available({ langs }) {
+        return (await plugin.availability({ language: langs[0] })).status;
+      }
+
+      static async install({ langs }) {
+        return (await plugin.prepare({ language: langs[0] })).ready;
+      }
+
+      static async authorize() {
+        return (await plugin.authorize()).granted;
+      }
+
+      async start() {
+        this.id = ++nextID;
+        try {
+          const listener = await plugin.addListener('speech', event => {
+            if (this.aborted || event.id !== this.id) return;
+            if (event.command) {
+              const result = [{ transcript: 'buenas' }];
+              result.isFinal = true;
+              this.onresult({ results: [result], resultIndex: 0 });
+            } else if (event.error) {
+              this.onerror({ error: event.error });
+            } else {
+              this.onend();
+            }
+          });
+          if (this.aborted) {
+            await listener.remove();
+            return;
+          }
+          this.listener = listener;
+          await plugin.start({ id: this.id, language: this.lang });
+          if (!this.aborted) this.onstart();
+        } catch (error) {
+          if (!this.aborted) this.onerror({ error: error.code || 'audio-capture' });
+        }
+      }
+
+      abort() {
+        this.aborted = true;
+        if (!this.listener) return;
+        void this.listener.remove().catch(() => {});
+        void plugin.stop({ id: this.id }).catch(() => {});
+      }
+    };
+  }
+
   function create({ onPause, onStatus }) {
-    const Recognition = [window.SpeechRecognition, window.webkitSpeechRecognition].find(
+    const capacitor = window.Capacitor;
+    const plugin = capacitor?.getPlatform?.() === 'ios' && capacitor.Plugins?.VoicePause;
+    const Recognition = plugin ? nativeRecognition(plugin) : [window.SpeechRecognition, window.webkitSpeechRecognition].find(
       candidate => candidate && typeof candidate.available === 'function'
         && 'processLocally' in candidate.prototype,
     );
@@ -89,7 +143,7 @@
           else if (error === 'language-not-supported') disable('unavailable');
           else disable('error');
         };
-        timeout = setTimeout(() => retry('timeout'), START_TIMEOUT_MS);
+        timeout = setTimeout(() => retry('timeout'), plugin ? 10000 : START_TIMEOUT_MS);
         session.start();
       } catch {
         retry('timeout');
@@ -131,7 +185,12 @@
             downloadable = lang;
           }
         }
+        if (language && plugin && !(await Recognition.authorize())) {
+          report('blocked');
+          return;
+        }
       } catch {
+        language = null;
         downloadable = null;
       } finally {
         preparing = false;
@@ -165,7 +224,7 @@
     }
 
     report(Recognition ? 'off' : 'unsupported');
-    return { setListening, toggle, prepare, get enabled() { return enabled; } };
+    return { setListening, toggle, prepare, native: Boolean(plugin), get enabled() { return enabled; } };
   }
 
   window.LoteriaVoicePause = { create };
