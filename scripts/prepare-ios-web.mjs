@@ -1,0 +1,22 @@
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import './prepare-android-web.mjs';
+
+const webDir = fileURLToPath(new URL('../android-web/', import.meta.url));
+const htmlPath = join(webDir, 'index.html');
+let html = readFileSync(htmlPath, 'utf8');
+function replaceRequired(source, search, replacement) {
+  if (!(typeof search === 'string' ? source.includes(search) : search.test(source))) throw new Error(`iOS staging could not find: ${search}`);
+  return source.replace(search, replacement);
+}
+// The native shell is already installed and provides its own offline assets.
+html = replaceRequired(html, 'if (appleMobile && !standalone) return;', 'if (false && appleMobile && !standalone) return;');
+html = replaceRequired(html, "'ai-clue.js?v=1.4.4', ", '');
+html = replaceRequired(html, "if ('serviceWorker' in navigator) {", "if (false && 'serviceWorker' in navigator) {");
+html = replaceRequired(html, "document.getElementById('pwa-version').textContent = `PWA v${pwaVersion}`;", "document.getElementById('pwa-version').hidden = true;");
+writeFileSync(htmlPath, html);
+const scriptPath = join(webDir, 'script.js');
+const script = replaceRequired(readFileSync(scriptPath, 'utf8'), /const AI_CLUES_AVAILABLE = window\.LOTERIA_ENABLE_AI === true\s*\|\| new URLSearchParams\(window\.location\.search\)\.get\('ai'\) === 'dev';/, 'const AI_CLUES_AVAILABLE = false;');
+writeFileSync(scriptPath, script);
+rmSync(join(webDir, 'ai-clue.js'));

@@ -47,6 +47,17 @@ Before creating a release tag, add these repository Actions secrets: `ANDROID_KE
 
 The existing `v1.0.0` APK is debug-signed, so it must be uninstalled before installing the first release-signed APK. Subsequent signed releases will update normally.
 
+## Build the iOS app
+
+The Capacitor iOS app bundles the game, card art and recorded calls for offline play. It does not include AI clues. On a Mac with Xcode and Node.js 22 or later, run:
+
+```sh
+npm ci
+npm run ios:open
+```
+
+This stages the web assets, syncs the native project and opens it in Xcode. Select a simulator or configure a signing team and bundle identifier for a physical device, then run the App scheme. Run `npm run ios:sync` after changing game assets before building in Xcode. The iOS shell uses the same manual controls and settings as the web game; microphone voice commands depend on the web view's on-device speech recognition support and may be unavailable. Verify recorded audio and gameplay on a physical device before release.
+
 ## Install on iPhone
 
 Serve the checkout over HTTPS (or use localhost for desktop development), open it in Safari, then choose **Share → Add to Home Screen → Add**. Launch Lotería from its Home Screen icon so it runs in standalone mode. Check portrait and landscape, draw several cards, scroll the dealt-card strip, and confirm recorded calls play when you start the game.
