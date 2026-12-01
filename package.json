@@ -5,11 +5,15 @@
   "scripts": {
     "android:prepare": "node scripts/prepare-android-web.mjs",
     "android:sync": "npm run android:prepare && cap sync android && capacitor-assets generate --android --assetPath android-assets --iconBackgroundColor '#062b20' --splashBackgroundColor '#062b20'",
-    "android:build": "npm run android:sync && cd android && ./gradlew assembleDebug"
+    "android:build": "npm run android:sync && cd android && ./gradlew assembleDebug",
+    "ios:prepare": "node scripts/prepare-ios-web.mjs",
+    "ios:sync": "npm run ios:prepare && cap sync ios",
+    "ios:open": "npm run ios:sync && cap open ios"
   },
   "dependencies": {
     "@capacitor/android": "8.6.3",
-    "@capacitor/core": "8.6.3"
+    "@capacitor/core": "8.6.3",
+    "@capacitor/ios": "8.6.3"
   },
   "devDependencies": {
     "@capacitor/assets": "4.0.0",
