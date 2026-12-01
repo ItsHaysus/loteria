@@ -1,5 +1,5 @@
 import { createKeywordSpotter } from '@sherpaw/kws';
-import { buenas } from './keyword.mjs';
+import { boostQuietAudio, buenas } from './keyword.mjs';
 
 const startButton = document.getElementById('start');
 const stopButton = document.getElementById('stop');
@@ -53,7 +53,9 @@ startButton.addEventListener('click', async () => {
       signal,
     }, { worker: new Worker('./detector-worker.js', { type: 'module' }) });
     signal.throwIfAborted();
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: { channelCount: 1, autoGainControl: true, noiseSuppression: true },
+    });
     session.stream = stream;
     if (signal.aborted) {
       stream.getTracks().forEach(track => track.stop());
@@ -74,6 +76,7 @@ startButton.addEventListener('click', async () => {
       for (const sample of data) peak = Math.max(peak, Math.abs(sample));
       audioLevel.textContent = `Bloques recibidos: ${++frames} · Nivel: ${Math.round(peak * 100)}%`;
       if (pending >= 4) return;
+      boostQuietAudio(data, peak);
       pending++;
       try {
         const detected = await detector.processAudio(data, context.sampleRate);
