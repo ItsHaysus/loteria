@@ -2,6 +2,9 @@
   "appId": "com.its_haysus.loteria",
   "appName": "Lotería",
   "webDir": "android-web",
+  "ios": {
+    "allowsLinkPreview": false
+  },
   "server": {
     "androidScheme": "https"
   }

@@ -18,5 +18,21 @@ html = replaceRequired(html, "document.getElementById('pwa-version').textContent
 writeFileSync(htmlPath, html);
 const scriptPath = join(webDir, 'script.js');
 const script = replaceRequired(readFileSync(scriptPath, 'utf8'), /const AI_CLUES_AVAILABLE = window\.LOTERIA_ENABLE_AI === true\s*\|\| new URLSearchParams\(window\.location\.search\)\.get\('ai'\) === 'dev';/, 'const AI_CLUES_AVAILABLE = false;');
-writeFileSync(scriptPath, script);
 rmSync(join(webDir, 'ai-clue.js'));
+
+// Suppress the game’s text and image actions while keeping tap and scroll events.
+const stylePath = join(webDir, 'styles.css');
+writeFileSync(stylePath, readFileSync(stylePath, 'utf8') + `
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+img {
+  -webkit-user-drag: none;
+}
+`);
+writeFileSync(scriptPath, script + `
+document.addEventListener('contextmenu', event => event.preventDefault());
+`);
