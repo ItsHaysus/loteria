@@ -70,6 +70,8 @@ Before release, install a signed build on a physical iPhone and record the devic
 4. Background and foreground the app during a round and during a call. Test an audio interruption and verify that play can be resumed without skipped or duplicate cards.
 5. Check the microphone status in Settings. Voice pause is optional and should be treated as unavailable unless recognition and suppression of the app's own calls are verified on the device. Manual controls must continue to work.
 
+The iOS app has its own release version. Set `MARKETING_VERSION` (version shown by iOS) and `CURRENT_PROJECT_VERSION` (build number) in the App target for both Debug and Release. Increase the build number for each distributed build. The package and PWA versions are tracked separately.
+
 For distribution, use an Apple Developer team and an App Store Connect app record with the same unique bundle identifier. In Xcode, set the team under Signing & Capabilities, set the marketing version and increment the build number, select a generic iOS device, and use Product → Archive. Validate the archive and distribute it to App Store Connect. After processing, invite TestFlight testers and complete the device checks above. Before submitting for review, supply the required app information, screenshots, privacy disclosures, and review details in App Store Connect. Signing, TestFlight, and submission require the appropriate Apple account access and have not been performed by this repository's CI.
 
 ## Install on iPhone

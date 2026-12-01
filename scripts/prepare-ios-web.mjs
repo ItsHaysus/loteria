@@ -10,6 +10,10 @@ function replaceRequired(source, search, replacement) {
   if (!(typeof search === 'string' ? source.includes(search) : search.test(source))) throw new Error(`iOS staging could not find: ${search}`);
   return source.replace(search, replacement);
 }
+// Keep the installed game at its initial scale.
+html = replaceRequired(html,
+  'width=device-width, initial-scale=1, viewport-fit=cover',
+  'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover');
 // The native shell is already installed and provides its own offline assets.
 html = replaceRequired(html, 'if (appleMobile && !standalone) return;', 'if (false && appleMobile && !standalone) return;');
 html = replaceRequired(html, "'ai-clue.js?v=1.4.4', ", '');
