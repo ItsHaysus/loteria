@@ -117,6 +117,21 @@ Tested PWA 1.5.8 over HTTPS on November 29, 2026.
 
 The iPhone supported manual play only in the tested build. Misses and false triggers under table noise were not measured. The issue remains open pending final results before and after caller playback with on-device or approved browser-managed recognition. [Issue #27](https://github.com/ItsHaysus/loteria/issues/27)
 
+### Evaluate offline “¡Buenas!” detection for the PWA
+
+The browser microphone test for [issue #45](https://github.com/ItsHaysus/loteria/issues/45) runs a pinned Spanish keyword model in a WebAssembly worker. Building the test downloads the model. Once served, the page reads the model from its own origin and processes microphone audio locally.
+
+```sh
+npm ci
+test_dir=$(mktemp -d)
+node scripts/build-pwa-keyword-test.mjs "$test_dir"
+python3 -m http.server 8000 --directory "$test_dir"
+```
+
+Open `http://localhost:8000` on the build machine. For phone testing, serve the generated directory from an HTTPS test origin so the browser can grant microphone access. Tap **Iniciar prueba**, say “¡Buenas!” several times, and compare the detection count with other phrases and recorded calls. The test stops the microphone when hidden or closed. This page evaluates the detector separately from gameplay. PWA installation, asset caching for Airplane Mode, and between-call integration are tracked in the issue.
+
+The [Spanish Zipformer model](https://huggingface.co/jguerrisi/sherpa-onnx-kws-zipformer-es-3M-2026-08-08) and [Sherpaw runtime](https://github.com/moeru-ai/sherpaw) are Apache-2.0.
+
 ## Run locally with Docker
 
 From the repository root, build the image and run it with Docker running.
