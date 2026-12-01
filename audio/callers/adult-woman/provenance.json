@@ -1,0 +1,50 @@
+{
+  "model_revision": "fd4b254389122332181a7c3db7f27e918eec64e3",
+  "qwen_tts": "0.1.1",
+  "torch": "2.15.0",
+  "device": "cuda:0",
+  "dtype": "bfloat16",
+  "attention": "sdpa",
+  "language": "Spanish",
+  "generation": {
+    "do_sample": true,
+    "temperature": 0.85,
+    "top_p": 0.95,
+    "top_k": 50,
+    "max_new_tokens": 512
+  },
+  "voice": "adult-woman",
+  "seed": 2601,
+  "batch_size": 8,
+  "reference_settings": {
+    "model_revision": "5ecdb67327fd37bb2e042aab12ff7391903235d3",
+    "qwen_tts": "0.1.1",
+    "torch": "2.15.0",
+    "device": "cuda:0",
+    "dtype": "bfloat16",
+    "attention": "sdpa",
+    "language": "Spanish",
+    "generation": {
+      "do_sample": true,
+      "temperature": 0.85,
+      "top_p": 0.95,
+      "top_k": 50,
+      "max_new_tokens": 512
+    },
+    "reference_text": "\u00a1Buenas! Escuchen con atenci\u00f3n. \u00a1El gallo! \u00a1La garza! \u00a1La estrella!",
+    "profiles": {
+      "adult-woman": {
+        "file": "adult-woman.wav",
+        "sha256": "42bb1c2451ae4c336958095096570d7e15b5b8e391fd7c95c52ac0b9a2fa4477",
+        "seed": 2602,
+        "instruction": "An adult woman with a bright, expressive mid-range voice, warm and lively. Native Mexican Spanish from central Mexico. An upbeat Loter\u00eda caller speaking clearly at a moderate pace. A short pause between card names, with emphasis on each card. Natural speech. Clean, dry voice without music or background noise."
+      }
+    }
+  },
+  "preview_source": "adult-woman.wav",
+  "mp3": {
+    "sample_rate": 24000,
+    "channels": 1,
+    "bitrate_kbps": 64
+  }
+}

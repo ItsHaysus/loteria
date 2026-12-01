@@ -16,11 +16,15 @@ const AI_REQUEST_TIMEOUT_MS = 3500;
 const CLUE_DISPLAY_MS = 1800;
 const CALLER_STALL_TIMEOUT_MS = 5000;
 const SPOKEN_CALL_TIMEOUT_MS = 8000;
+const VOICE_PAUSE_GAP_MS = 2200;
+const NATIVE_VOICE_PAUSE_GAP_MS = 4500;
 const ASSET_PRELOAD_CONCURRENCY = 4;
 const UPCOMING_CARD_COUNT = 3;
 const INTRO_CALL = 'Corre y se va con';
 
 const THEME_STORAGE_KEY = 'loteria-theme';
+const DECK_STORAGE_KEY = 'loteria-deck-art';
+const CALLER_STORAGE_KEY = 'loteria-caller';
 const colorPreference = window.matchMedia('(prefers-color-scheme: dark)');
 const themeSelect = document.getElementById('theme-select');
 const themeColor = document.querySelector('meta[name="theme-color"]');
@@ -54,16 +58,26 @@ const btnRestart = document.getElementById('btn-restart');
 const btnFaster  = document.getElementById('btn-faster');
 const btnSlower  = document.getElementById('btn-slower');
 const btnAi      = document.getElementById('btn-ai');
+const btnSettings = document.getElementById('btn-settings');
+const btnCloseSettings = document.getElementById('btn-close-settings');
+const settingsScreen = document.getElementById('settings-screen');
+const settingsHeading = document.getElementById('settings-heading');
+const deckSelect = document.getElementById('deck-select');
+const callerSelect = document.getElementById('caller-select');
+const btnCallerPreview = document.getElementById('btn-caller-preview');
+const callerStatus = document.getElementById('caller-status');
+const gameHeader = document.getElementById('game-header');
+const gameMain = document.getElementById('game-main');
 const TEXT = {
   start: 'Iniciar', pause: 'Pausar', resume: 'Continuar',
   paused: 'Pausado', finished: 'Mazo terminado',
+  boardCheck: 'Partida pausada para revisar el cartón.',
   aiOn: 'Pistas de IA: activadas', aiOff: 'Pistas de IA: desactivadas',
   aiSource: 'Pista de IA', fallbackSource: 'Pista incluida',
   speed: '{seconds} s / carta', remaining: 'Restantes: {count}',
   cardsPlaceholder: 'Las cartas aparecerán aquí', startPlaceholder: 'Presiona Iniciar para comenzar',
   loading: 'Cargando el mazo...',
   deckError: 'Error al cargar la lista de cartas.', noCards: 'No se encontraron cartas.',
-  copyCard: 'Carta actual', dealtCard: 'Carta repartida',
 };
 
 function t(key, values = {}) {
@@ -75,6 +89,7 @@ function t(key, values = {}) {
 const speedLabel     = document.getElementById('speed-label');
 const remainingLabel = document.getElementById('remaining-label');
 const cardContent    = document.getElementById('card-content');
+const clueContent    = document.getElementById('clue-content');
 const gameStatus     = document.getElementById('game-status');
 const dealtStrip     = document.getElementById('dealt-strip');
 
@@ -84,18 +99,65 @@ let remaining = [];    // undealt
 let dealt = [];        // dealt history
 let delayMs = DEFAULT_DELAY_MS;
 let paused = false;
+let pauseReason = 'paused';
 let timerId = null;
 let nextDealAt = 0;
 let speechVoice = null;
 let audioPlayer = null;
 let callerController = null;
+let previewingCaller = false;
 const assetPreloads = new Map();
 let started = false;
 let cardMetadataByFile = new Map();
 let aiCluesEnabled = false;
-let cluePending = false;
-let clueRequestId = 0;
-let clueController = null;
+let pendingClue = null;
+let closingSettings = false;
+
+const microphoneControls = document.getElementById('microphone-controls');
+const microphoneStatus = document.getElementById('microphone-status');
+const gameMicrophoneStatus = document.getElementById('game-microphone-status');
+const btnMicrophone = document.getElementById('btn-microphone');
+const btnPrepareSpeech = document.getElementById('btn-prepare-speech');
+const MICROPHONE_STATUS = {
+  unsupported: 'Reconocimiento de voz en el dispositivo no disponible.',
+  off: 'Micrófono desactivado.',
+  checking: 'Comprobando el reconocimiento en español…',
+  needsPack: 'El dispositivo necesita preparar el español. Este paso puede descargar un paquete de idioma.',
+  preparing: 'Preparando el español…',
+  ready: 'Español listo. Ya puedes activar el micrófono.',
+  prepareFailed: 'No se pudo preparar el español. Puedes volver a intentarlo.',
+  unavailable: 'El reconocimiento en español no está disponible en este dispositivo.',
+  waiting: 'Micrófono activado. En espera.',
+  starting: 'Iniciando el micrófono…',
+  listening: 'Micrófono escuchando.',
+  blocked: 'El micrófono no tiene permiso. Revisa los permisos en Ajustes.',
+  error: 'No se pudo usar el micrófono. Puedes reactivarlo en Ajustes.',
+};
+const voicePause = window.LoteriaVoicePause?.create({
+  onPause: () => setPaused(true, 'boardCheck'),
+  onStatus: ({ state, enabled, canPrepare }) => {
+    microphoneControls.hidden = state === 'unsupported';
+    microphoneStatus.textContent = MICROPHONE_STATUS[state];
+    btnMicrophone.textContent = enabled ? 'No usar micrófono' : 'Usar micrófono';
+    btnPrepareSpeech.hidden = !canPrepare;
+    gameMicrophoneStatus.hidden = !enabled && state !== 'blocked' && state !== 'error';
+    gameMicrophoneStatus.textContent = MICROPHONE_STATUS[state];
+  },
+});
+
+function syncVoicePause(){
+  voicePause?.setListening(started && !paused && remaining.length > 0 && !callerController
+    && settingsScreen.hidden && document.visibilityState === 'visible');
+}
+
+btnMicrophone.addEventListener('click', () => voicePause?.toggle());
+btnPrepareSpeech.addEventListener('click', () => {
+  btnMicrophone.focus();
+  voicePause?.prepare();
+});
+document.addEventListener('visibilitychange', syncVoicePause);
+window.addEventListener('pagehide', () => voicePause?.setListening(false));
+window.addEventListener('pageshow', syncVoicePause);
 
 function normalizeCardName(name){
   const raw = String(name || '').trim();
@@ -138,17 +200,41 @@ function loadPreferences(){
   }
 }
 
-function createCardFrame(src, alt = 'Carta'){
+function getAccessibleArtUrl(card){
+  return `./Cards/accessible/${encodeURIComponent(getCardNameFromSrc(card))}.webp`;
+}
+
+function createCardFrame(card){
   const frame = document.createElement('div');
   frame.className = 'card-frame';
 
   const img = new Image();
-  img.alt = alt;
-  img.src = src;
-
-  frame.appendChild(img);
+  const name = getCardNameFromSrc(card);
+  img.alt = name;
+  if (deckSelect.value === 'accessible') {
+    const face = document.createElement('div');
+    face.className = 'accessible-card';
+    const label = document.createElement('span');
+    label.className = 'accessible-card-name';
+    label.textContent = name;
+    label.setAttribute('aria-hidden', 'true');
+    img.addEventListener('error', () => { img.src = card; }, { once: true });
+    img.src = getAccessibleArtUrl(card);
+    face.append(img, label);
+    frame.appendChild(face);
+  } else {
+    img.src = card;
+    frame.appendChild(img);
+  }
 
   return frame;
+}
+
+function renderDeckArtwork(){
+  const current = dealt.at(-1);
+  if (!current) return;
+  cardContent.replaceChildren(createCardFrame(current));
+  dealtStrip.replaceChildren(...dealt.slice(0, -1).reverse().map(createCardFrame));
 }
 
 function showPlaceholder(key, values = {}){
@@ -165,13 +251,19 @@ function showClue(clue, source){
   label.className = 'clue-source';
   label.textContent = source === 'model' ? t('aiSource') : t('fallbackSource');
   wrapper.append(text, label);
-  cardContent.replaceChildren(wrapper);
+  clueContent.replaceChildren(wrapper);
+  cardContent.hidden = true;
+  clueContent.hidden = false;
+}
+
+function hideClue(){
+  clueContent.hidden = true;
+  cardContent.hidden = false;
 }
 
 // Show card
 function showCurrentCard(src){
-  cardContent.innerHTML = '';
-  cardContent.appendChild(createCardFrame(src, t('copyCard')));
+  cardContent.replaceChildren(createCardFrame(src));
   const cardName = getCardNameFromSrc(src);
   if (cardName) announce(cardName);
   startDealDelay();
@@ -216,11 +308,12 @@ function updateAiButton(){
   btnAi.textContent = aiCluesEnabled ? t('aiOn') : t('aiOff');
   btnAi.classList.toggle('is-active', aiCluesEnabled);
   btnAi.setAttribute('aria-pressed', String(aiCluesEnabled));
-  btnAi.disabled = cluePending;
+  btnAi.disabled = pendingClue !== null;
 }
 
-function getAudioUrl(name){
-  return `./audio/${encodeURIComponent(name)}.mp3`;
+function getAudioUrl(name, caller = 'original'){
+  const directory = caller === 'original' ? './audio' : `./audio/callers/${encodeURIComponent(caller)}`;
+  return `${directory}/${encodeURIComponent(name)}.mp3`;
 }
 
 function preloadAsset(url, priority = 'low'){
@@ -228,11 +321,13 @@ function preloadAsset(url, priority = 'low'){
     const request = fetch(url, { cache: 'force-cache', priority })
       .then(async response => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        await response.arrayBuffer();
+        if (!(await response.arrayBuffer()).byteLength) throw new Error('Empty asset');
+        return true;
       })
       .catch(error => {
         assetPreloads.delete(url);
         console.warn(`[assets] Could not preload ${url}:`, error);
+        return false;
       });
     assetPreloads.set(url, request);
   }
@@ -240,7 +335,9 @@ function preloadAsset(url, priority = 'low'){
 }
 
 function getCardAssets(card){
-  return [card, getAudioUrl(getCardNameFromSrc(card))];
+  const alternate = getAccessibleArtUrl(card);
+  const artwork = deckSelect.value === 'accessible' ? [alternate, card] : [card, alternate];
+  return [artwork[0], getAudioUrl(getCardNameFromSrc(card)), artwork[1]];
 }
 
 function preloadUpcomingCards(){
@@ -249,17 +346,50 @@ function preloadUpcomingCards(){
   }
 }
 
-async function preloadDeck(){
-  const urls = fullDeck.flatMap(getCardAssets);
+async function preloadAssets(urls){
   let nextIndex = 0;
+  let complete = true;
 
   async function worker(){
     while (nextIndex < urls.length) {
-      await preloadAsset(urls[nextIndex++]);
+      if (!await preloadAsset(urls[nextIndex++])) complete = false;
     }
   }
 
   await Promise.all(Array.from({ length: ASSET_PRELOAD_CONCURRENCY }, worker));
+  return complete;
+}
+
+function preloadDeck(){
+  return preloadAssets(fullDeck.flatMap(getCardAssets));
+}
+
+function updateCallerStatus(){
+  const unavailable = [...callerSelect.options].some(option => option.disabled);
+  callerStatus.textContent = unavailable ? 'Las voces nuevas requieren un paquete aprobado y completo.' : '';
+}
+
+async function loadCallerPacks(){
+  try {
+    const response = await fetch('./audio/callers.json');
+    if (!response.ok) return;
+    const approved = await response.json();
+    if (!Array.isArray(approved)) return;
+
+    const names = fullDeck.map(getCardNameFromSrc);
+    const available = [];
+    for (const option of callerSelect.options) {
+      if (!option.disabled || !approved.includes(option.value)) continue;
+      const urls = ['preview', ...names].map(name => getAudioUrl(name, option.value));
+      if (await preloadAssets(urls)) available.push(option);
+    }
+    for (const option of available) option.disabled = false;
+    const saved = localStorage.getItem(CALLER_STORAGE_KEY);
+    if (available.some(option => option.value === saved)) callerSelect.value = saved;
+  } catch (error) {
+    console.warn('[audio] Could not load caller packs:', error);
+  }
+  updateCallerStatus();
 }
 
 function shuffleDeck(){
@@ -282,13 +412,13 @@ function updateCallerRate(){
   audioPlayer.playbackRate = rate;
 }
 
-function playRecordedCall(name, signal){
+function playRecordedCall(url, signal){
   if (!audioPlayer) {
     audioPlayer = new Audio();
     audioPlayer.preservesPitch = true;
   }
   const player = audioPlayer;
-  player.src = getAudioUrl(name);
+  player.src = url;
   updateCallerRate();
 
   return new Promise(resolve => {
@@ -390,34 +520,52 @@ function speakCall(text, signal){
   });
 }
 
-function announce(name, spokenText = name){
+function runCaller(play, preview = false){
   if (callerController) return;
 
   const controller = new AbortController();
   const { signal } = controller;
   callerController = controller;
+  previewingCaller = preview;
+  btnCallerPreview.disabled = true;
+  syncVoicePause();
   stopTicker();
-  playRecordedCall(name, signal)
-    .then(played => {
-      if (!played && !signal.aborted) return speakCall(spokenText, signal);
-    })
+  play(signal)
     .catch(error => console.warn('[audio] Could not announce call:', error))
     .finally(() => {
       if (callerController !== controller) return;
       callerController = null;
+      previewingCaller = false;
+      btnCallerPreview.disabled = false;
+      if (!preview && voicePause?.enabled && document.visibilityState === 'visible') {
+        const gap = voicePause.native ? NATIVE_VOICE_PAUSE_GAP_MS : VOICE_PAUSE_GAP_MS;
+        nextDealAt = Math.max(nextDealAt, performance.now() + gap);
+      }
       startTicker();
     });
+}
+
+function announce(name, spokenText = name){
+  const original = getAudioUrl(name);
+  const clip = name === 'start' ? original : getAudioUrl(name, callerSelect.value);
+  runCaller(async signal => {
+    if (await playRecordedCall(clip, signal) || signal.aborted) return;
+    if (clip !== original && await playRecordedCall(original, signal)) return;
+    if (!signal.aborted) await speakCall(spokenText, signal);
+  });
 }
 
 function stopCaller(){
   const controller = callerController;
   callerController = null;
+  previewingCaller = false;
+  btnCallerPreview.disabled = false;
   controller?.abort();
 }
 
 // Add to dealt strip
 function appendDealt(src){
-  dealtStrip.prepend(createCardFrame(src, t('dealtCard')));
+  dealtStrip.prepend(createCardFrame(src));
   resetDealtScroll();
 }
 
@@ -435,7 +583,8 @@ function stopTicker(){
 // The configured interval is the minimum time between deals, including the call.
 function startTicker(){
   stopTicker();
-  if (!started || cluePending || callerController) return;
+  syncVoicePause();
+  if (!started || pendingClue || callerController) return;
   if (remaining.length === 0) {
     started = false;
     paused = false;
@@ -455,19 +604,43 @@ function startDealDelay(){
 }
 
 function cancelPendingClue(){
-  clueRequestId += 1;
-  clueController?.abort();
-  clueController = null;
-  cluePending = false;
+  if (!pendingClue) return;
+  window.clearTimeout(pendingClue.timer);
+  pendingClue.controller.abort();
+  pendingClue = null;
+  hideClue();
   updateAiButton();
 }
 
-function completeAiDraw(requestId, card){
-  if (requestId !== clueRequestId || !started) return;
-  cluePending = false;
-  clueController = null;
-  updateAiButton();
-  showCurrentCard(card);
+function presentPendingClue(){
+  const clue = pendingClue;
+  if (!clue?.result || paused) return;
+  showClue(clue.result.clue, clue.result.source);
+  clue.timer = window.setTimeout(() => {
+    if (pendingClue !== clue || paused) return;
+    pendingClue = null;
+    hideClue();
+    updateAiButton();
+    revealNextCard();
+  }, CLUE_DISPLAY_MS);
+}
+
+function setPaused(value, reason = 'paused'){
+  if (!started || paused === value) return;
+  paused = value;
+  pauseReason = reason;
+  updatePlayButton();
+  if (paused) {
+    syncVoicePause();
+    stopTicker();
+    if (pendingClue) {
+      window.clearTimeout(pendingClue.timer);
+      hideClue();
+    }
+  } else {
+    startDealDelay();
+    presentPendingClue();
+  }
 }
 
 function beginGame(){
@@ -486,63 +659,63 @@ function beginGame(){
   startDealDelay();
 }
 
-// Deal card
-function dealOne(){
-  if (!started || paused || remaining.length === 0 || cluePending || callerController) return;
+function revealNextCard(){
   const card = remaining.shift();
   preloadUpcomingCards();
   if (dealt.length > 0) {
     appendDealt(dealt[dealt.length - 1]);
   }
   dealt.push(card);
-
   updateLabels();
+  showCurrentCard(card);
+}
 
+// Reserve the next card until its clue has finished and the card can be revealed.
+async function dealOne(){
+  if (!started || paused || remaining.length === 0 || pendingClue || callerController) return;
   if (!aiCluesEnabled) {
-    showCurrentCard(card);
-  } else {
-    const metadata = cardMetadataByFile.get(getFileNameFromSrc(card));
-    if (!metadata || !window.LoteriaAi) {
-      aiCluesEnabled = false;
-      updateAiButton();
-      showCurrentCard(card);
-    } else {
-      cluePending = true;
-      updateAiButton();
-      const requestId = ++clueRequestId;
-      clueController?.abort();
-      clueController = new AbortController();
-      window.LoteriaAi.requestClue({
-        cardId: metadata.id,
-        cardName: metadata.name,
-        fallbackClue: metadata.builtInClue,
-        apiUrl: AI_API_URL,
-        timeoutMs: AI_REQUEST_TIMEOUT_MS,
-        signal: clueController.signal,
-      }).then(result => {
-        if (requestId !== clueRequestId || !started) return;
-        showClue(result.clue, result.source);
-        window.setTimeout(() => completeAiDraw(requestId, card), CLUE_DISPLAY_MS);
-      }).catch(error => {
-        if (requestId === clueRequestId && !clueController?.signal.aborted) {
-          console.warn('[ai-clue] Unexpected request failure:', error);
-          showClue(metadata.builtInClue, 'fallback');
-          window.setTimeout(() => completeAiDraw(requestId, card), CLUE_DISPLAY_MS);
-        }
-      });
-    }
+    revealNextCard();
+    return;
   }
+
+  const metadata = cardMetadataByFile.get(getFileNameFromSrc(remaining[0]));
+  if (!metadata || !window.LoteriaAi) {
+    aiCluesEnabled = false;
+    updateAiButton();
+    revealNextCard();
+    return;
+  }
+
+  const clue = { controller: new AbortController(), result: null, timer: null };
+  pendingClue = clue;
+  updateAiButton();
+  try {
+    clue.result = await window.LoteriaAi.requestClue({
+      cardId: metadata.id,
+      cardName: metadata.name,
+      fallbackClue: metadata.builtInClue,
+      apiUrl: AI_API_URL,
+      timeoutMs: AI_REQUEST_TIMEOUT_MS,
+      signal: clue.controller.signal,
+    });
+  } catch (error) {
+    if (pendingClue !== clue) return;
+    console.warn('[ai-clue] Unexpected request failure:', error);
+    clue.result = { clue: metadata.builtInClue, source: 'fallback' };
+  }
+  if (pendingClue === clue) presentPendingClue();
 }
 
 function updatePlayButton(){
   const label = started ? (paused ? 'resume' : 'pause') : 'start';
   btnStart.textContent = t(label);
-  const status = paused ? t('paused') : !started && dealt.length > 0 ? t('finished') : '';
+  const status = paused ? t(pauseReason) : !started && dealt.length > 0 ? t('finished') : '';
   if (gameStatus.textContent !== status) gameStatus.textContent = status;
 }
 
 function restartGame(){
   if (fullDeck.length === 0) return;
+  voicePause?.setListening(false);
   stopTicker();
   stopCaller();
   cancelPendingClue();
@@ -558,10 +731,7 @@ btnStart.addEventListener('click', () => {
     beginGame();
     return;
   }
-  paused = !paused;
-  updatePlayButton();
-  if (paused) stopTicker();
-  else startDealDelay();
+  setPaused(!paused);
 });
 
 btnRestart.addEventListener('click', restartGame);
@@ -598,8 +768,81 @@ if (supportsSpeech()) {
 
 updateAiButton();
 
+try {
+  if (localStorage.getItem(DECK_STORAGE_KEY) === 'accessible') deckSelect.value = 'accessible';
+} catch (error) {
+  console.warn('Could not load deck artwork preference:', error);
+}
+
+deckSelect.addEventListener('change', () => {
+  try {
+    localStorage.setItem(DECK_STORAGE_KEY, deckSelect.value);
+  } catch (error) {
+    console.warn('Could not save deck artwork preference:', error);
+  }
+  renderDeckArtwork();
+  preloadUpcomingCards();
+});
+
+callerSelect.addEventListener('change', () => {
+  try {
+    localStorage.setItem(CALLER_STORAGE_KEY, callerSelect.value);
+  } catch (error) {
+    console.warn('[audio] Could not save caller preference:', error);
+  }
+  updateCallerStatus();
+});
+
+btnCallerPreview.addEventListener('click', () => {
+  if (settingsScreen.hidden) return;
+  const caller = callerSelect.value;
+  const clip = caller === 'original' ? getAudioUrl('start') : getAudioUrl('preview', caller);
+  runCaller(async signal => {
+    updateCallerStatus();
+    const played = await playRecordedCall(clip, signal);
+    if (!played && !signal.aborted && callerSelect.value === caller) {
+      callerStatus.textContent = 'No se pudo reproducir la muestra.';
+    }
+  }, true);
+});
+
+function syncSettingsScreen(){
+  const open = history.state?.loteriaSettings === true;
+  closingSettings = false;
+  if (open === !settingsScreen.hidden) return;
+
+  if (open) setPaused(true);
+  else if (previewingCaller) stopCaller();
+  gameHeader.hidden = open;
+  gameMain.hidden = open;
+  settingsScreen.hidden = !open;
+  if (open) settingsHeading.focus();
+  else btnSettings.focus();
+}
+
+function closeSettings(){
+  if (closingSettings || settingsScreen.hidden) return;
+  closingSettings = true;
+  history.back();
+}
+
+btnSettings.addEventListener('click', () => {
+  history.pushState({ ...history.state, loteriaSettings: true }, '');
+  syncSettingsScreen();
+});
+btnCloseSettings.addEventListener('click', closeSettings);
+window.addEventListener('popstate', syncSettingsScreen);
+syncSettingsScreen();
+
 // Keyboard shortcuts
 document.addEventListener('keydown', (e) => {
+  if (!settingsScreen.hidden) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeSettings();
+    }
+    return;
+  }
   if (e.target.matches?.('input, select, textarea, [contenteditable]')) return;
   switch (e.key.toLowerCase()) {
     case 'r':
@@ -683,6 +926,7 @@ async function loadCardMetadata(){
   }
   await loadCardMetadata();
   remaining = shuffleDeck();
+  void loadCallerPacks();
   // The service worker reloads the page on first activation. Warm its cache on that load.
   if (!navigator.serviceWorker || navigator.serviceWorker.controller) {
     void preloadAsset(getAudioUrl('start'), 'high');

@@ -11,6 +11,7 @@ const webFiles = [
   'styles.css',
   'script.js',
   'ai-clue.js',
+  'voice-pause.js',
   'service-worker.js',
   'manifest.webmanifest',
 ];

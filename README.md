@@ -8,6 +8,10 @@ Production is a Cloudflare Worker named `loteria` serving static assets. Cloudfl
 
 `wrangler.jsonc` defines the Worker, and `.assetsignore` restricts uploads to the PWA shell, card art, recorded audio, backgrounds, and icons. Docker, Kubernetes, tests, and API source remain in the repository but are not published as web assets.
 
+### Complete a pull request
+
+Use the **Complete pull request** Actions workflow with the PR number. It only acts on an open, non-draft, mergeable PR whose status checks pass. It approves the PR, squash-merges it into `master`, and deletes the head branch.
+
 For a one-time manual deployment from a development machine with Node.js installed:
 
 ```sh
@@ -43,6 +47,41 @@ Before creating a release tag, add these repository Actions secrets: `ANDROID_KE
 
 The existing `v1.0.0` APK is debug-signed, so it must be uninstalled before installing the first release-signed APK. Subsequent signed releases will update normally.
 
+## Build the iOS app
+
+The Capacitor iOS app bundles the game, card art and recorded calls for offline play. It does not include AI clues. On a Mac with Xcode 26 or later and Node.js 22 or later, run:
+
+```sh
+npm ci
+npm run ios:open
+```
+
+This stages the web assets, syncs the native project and opens it in Xcode. Select a simulator or configure a signing team and bundle identifier for a physical device, then run the App scheme. Run `npm run ios:sync` after changing game assets before building in Xcode. The iOS shell uses the same manual controls and settings as the web game, with native on-device voice pause on supported iPhones running iOS 26 or later. Verify recorded audio and gameplay on a physical device before release.
+
+### iOS verification and release
+
+GitHub Actions builds the unsigned iOS Simulator target on pull requests and pushes to master. This checks compilation; it does not verify playback, signing, or device behavior.
+
+Before release, install a signed build on a physical iPhone and record the device model, iOS version, and results:
+
+1. Turn on Airplane Mode and launch the app. Start a game and verify card images and recorded calls, including the intro.
+2. Pause, resume, restart, and change speed. Check that the card sequence and remaining count stay correct.
+3. Change the theme, artwork, and caller; relaunch and check that preferences persist. Rotate between portrait and landscape and check controls and safe areas.
+4. Background and foreground the app during a round and during a call. Test an audio interruption and verify that play can be resumed without skipped or duplicate cards.
+5. Check the microphone status in Settings. Voice pause is optional and should be treated as unavailable unless recognition and suppression of the app's own calls are verified on the device. Manual controls must continue to work.
+
+The iOS app has its own release version. Set `MARKETING_VERSION` (version shown by iOS) and `CURRENT_PROJECT_VERSION` (build number) in the App target for both Debug and Release. Increase the build number for each distributed build. The package and PWA versions are tracked separately.
+
+For distribution, use an Apple Developer team and an App Store Connect app record with the same unique bundle identifier. In Xcode, set the team under Signing & Capabilities, set the marketing version and increment the build number, select a generic iOS device, and use Product → Archive. Validate the archive and distribute it to App Store Connect. After processing, invite TestFlight testers and complete the device checks above. Before submitting for review, supply the required app information, screenshots, privacy disclosures, and review details in App Store Connect. Signing, TestFlight, and submission require the appropriate Apple account access and have not been performed by this repository's CI.
+
+### Voice pause in an installed iOS IPA
+
+On a supported iPhone running iOS 26 or later, open **Ajustes → Usar micrófono**. If prompted, tap **Preparar español** to download the system model, then tap **Usar micrófono** again and grant microphone access. Start a game and say **“¡Buenas!”** on its own after a caller finishes. The app pauses the round so you can check the board.
+
+The installed app uses Apple’s native SpeechAnalyzer. Recognition stays on the iPhone after the one-time model download. The app listens between calls during active play and stops listening during calls, while paused, in settings, or when the app leaves the foreground. Manual pause remains available when the feature is off, permission is denied, or no supported Spanish model is available. [Apple’s SpeechAnalyzer documentation](https://developer.apple.com/documentation/speech/speechanalyzer)
+
+The earlier IPA relied on Web Speech in Capacitor. On an iPhone 16 Pro Max running iOS 27.2.1, the web view exposed a prefixed speech constructor without the local recognition API required by the game. Native speech in the IPA bypasses that limitation. The browser version still uses its existing on-device Web Speech checks.
+
 ## Install on iPhone
 
 Serve the checkout over HTTPS (or use localhost for desktop development), open it in Safari, then choose **Share → Add to Home Screen → Add**. Launch Lotería from its Home Screen icon so it runs in standalone mode. Check portrait and landscape, draw several cards, scroll the dealt-card strip, and confirm recorded calls play when you start the game.
@@ -57,6 +96,26 @@ deno run \
 ```
 
 Use a physical iPhone to verify Mobile Safari and Home Screen playback.
+
+### Verify the “¡Buenas!” pause
+
+Run `node --test tests/voice-pause.test.mjs` to check recognition events, consent, and failure handling with a simulated recognizer. For the real-device check, serve the repository over HTTPS on a development origin and open `/tests/voice-pause-device.html` in Safari. Install that test page as a Home Screen web app and repeat the test from its icon. The test page uses the same on-device recognition code and the original calls.
+
+1. Tap **Use microphone** and say “¡Buenas!” before playing audio. If Spanish needs to be prepared, confirm the language-pack download with **Prepare Spanish**, then tap **Use microphone** again.
+2. Play the intro and three card calls. Confirm that the command count stays unchanged during playback, including the “Buenas” in the intro. Say “¡Buenas!” after each call finishes and check that the count increases. Background the app, return, and check for another result. Record the OS and browser versions, launch context, final results, and any false triggers or missed commands. If the status is `unsupported`, record that result and verify manual play in the installed game.
+3. On devices that return results, install the game from its own URL and opt in from **Ajustes**. Test quiet speech, normal conversation, and table noise. After a voice pause, verify the same card and remaining count and use **Continuar** to resume. Check that disabling the mic or denying its permission leaves the manual controls working.
+
+#### Physical iPhone results
+
+Tested PWA 1.5.8 over HTTPS on November 29, 2026.
+
+| Device / OS | Launch context | On-device recognizer API | Microphone prompt | Intro and card behavior | Background return | Final “¡Buenas!” result |
+| --- | --- | --- | --- | --- | --- | --- |
+| iPhone17,2 / iOS 27.2.1 | Voice test in Safari tab | `unsupported` | Not measured | Not measured | Not measured | Not measured. Recognition unavailable. |
+| iPhone17,2 / iOS 27.2.1 | Voice test from the Home Screen | `unsupported` | Not measured | Not measured | Not measured | Not measured. Recognition unavailable. |
+| iPhone17,2 / iOS 27.2.1 | Lotería from the Home Screen | **Ajustes** reported recognition unavailable | Not measured | Recorded card audio played. Start, pause, and resume worked in the same round. Intro behavior was not measured. | Not measured | Not measured. Recognition unavailable. |
+
+The iPhone supported manual play only in the tested build. Misses and false triggers under table noise were not measured. The issue remains open pending final results before and after caller playback with on-device or approved browser-managed recognition. [Issue #27](https://github.com/ItsHaysus/loteria/issues/27)
 
 ## Run locally with Docker
 
@@ -79,9 +138,33 @@ curl -fsS -o /dev/null http://localhost:8080/audio/El%20%C3%81rbol.mp3
 
 In the browser, click Iniciar and check that the cards appear and recorded calls play. Try pausing, resuming, changing speed, and restarting.
 
-The bundled MP3 calls use an original synthetic Mexican Spanish female caller. [Chatterbox Multilingual es-MX/LatAm](https://huggingface.co/ResembleAI/Chatterbox-Multilingual-es-mx-latam) generated the deck locally, conditioned on a synthetic female Mexican Spanish reference made with [Piper es_MX-claude-high](https://huggingface.co/rhasspy/piper-voices/tree/v1.0.0/es/es_MX/claude/high). The reference line was “¡Buenas, buenas, mi gente! ¡Pongan mucha atención, que ahí les va… la Garza!” Chatterbox used Spanish (`es`), exaggeration 1.25, temperature 0.8, and CFG weight 0.5. No real person's voice was used.
+Hombre is the existing default caller, including the original intro and every original card recording. The male Mexican Spanish recordings were restored from `5f221b2`, which documented local Qwen3-TTS VoiceDesign and Base generation. [Original caller generation record](https://github.com/ItsHaysus/loteria/blob/5f221b2ce38e595a8876a2fe83508ace0ea7c23a/README.md)
 
 Traditional callers often recite humorous, rhyming verses before naming a card. The [CONADE guide to traditional Mexican games](https://historico.conade.gob.mx/eventos/autoctonos2015/paginas/autoctonos_libro.pdf), a [traditional game demonstration](https://www.youtube.com/watch?v=e782OmumlyA), and the [Revista de Literaturas Populares study “Coplas de la lotería en México”](http://rlp.culturaspopulares.org/textos/13/03-Libertad.pdf) document that style. The study records a regional oral version from Ciudad Madero, Tamaulipas; these verses vary by place, so Lotería keeps its short opener and card names while using a lively, clear pregón delivery to preserve game pacing. The finished files are mono MP3s at 24 kHz and 64 kbps.
+
+### Generate and package synthetic callers locally
+
+**Ajustes → Voz del juego** keeps Hombre as the default and enables Mujer, Niña, and Niño once every clip in the respective pack is available. Every voice uses Hombre's existing intro. A failed card call plays Hombre's recording of that card.
+
+Use Python 3.12, `qwen-tts` 0.1.1, a CUDA-enabled PyTorch runtime, and FFmpeg. The generator takes local checkpoint directories and runs with Hugging Face offline mode. The review samples used VoiceDesign revision `5ecdb67327fd37bb2e042aab12ff7391903235d3` with PyTorch 2.15.0, bfloat16, SDPA, and an RTX 4080. Generation records the exact settings, seed, and WAV hash for each synthetic reference. [Qwen3-TTS inference documentation](https://github.com/QwenLM/Qwen3-TTS/blob/main/README.md)
+
+```sh
+python scripts/generate-caller-voices.py samples \
+  --model /path/to/Qwen3-TTS-12Hz-1.7B-VoiceDesign \
+  --revision 5ecdb67327fd37bb2e042aab12ff7391903235d3 \
+  --output .caller-tts/samples
+```
+
+Audition the three WAVs with the product owner before generating packs. For each approved voice, use the matching WAV and metadata with the Qwen3-TTS 12Hz 1.7B Base checkpoint. Pass the checkpoint revision and the voice ID (`adult-woman`, `girl`, or `boy`). [Qwen3-TTS Base checkpoint](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base/tree/fd4b254389122332181a7c3db7f27e918eec64e3)
+
+```sh
+python scripts/generate-caller-voices.py pack \
+  --model /path/to/Qwen3-TTS-12Hz-1.7B-Base \
+  --revision fd4b254389122332181a7c3db7f27e918eec64e3 --voice adult-woman \
+  --samples .caller-tts/samples --output .caller-tts/packs/adult-woman --batch-size 8
+```
+
+The pack reuses the synthetic reference to generate one MP3 per card and includes the reviewed clip as `preview.mp3`. Audition the calls for the correct Spanish names, then move the pack directory into `audio/callers/`, register the voice ID in `audio/callers.json`, and run `node tests/check-deck.mjs`. The pack's `provenance.json` records the model revisions and settings. PWA and Android packaging include validated packs alongside the Original recordings.
 
 ## Retained developer tooling
 

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lotería Voice Test">
+<title>Lotería voice test</title>
+<h1>Lotería voice test</h1>
+<p>Say «¡Buenas!» before playback and again after the intro and each card call finish.</p>
+<p>Preparing Spanish may download a language pack. Recognition runs on the device.</p>
+<button id="microphone" type="button" aria-pressed="false">Use microphone</button>
+<button id="prepare" type="button" hidden>Prepare Spanish</button>
+<button id="play" type="button">Play next call</button>
+<p id="status" role="status"></p>
+<p id="playback-status" role="status"></p>
+<p id="matches" role="status">Recognized commands: 0</p>
+<script src="../voice-pause.js"></script>
+<script>
+  const microphone = document.getElementById('microphone');
+  const prepare = document.getElementById('prepare');
+  const play = document.getElementById('play');
+  const status = document.getElementById('status');
+  const playbackStatus = document.getElementById('playback-status');
+  const matches = document.getElementById('matches');
+  const caller = new Audio();
+  const calls = ['start', 'El Gallo', 'La Garza', 'La Estrella'];
+  let playing = false;
+  let next = 0;
+  let count = 0;
+
+  const voice = window.LoteriaVoicePause.create({
+    onPause: () => { matches.textContent = `Recognized commands: ${++count}`; },
+    onStatus: ({ state, enabled, canPrepare }) => {
+      status.textContent = state;
+      microphone.disabled = state === 'unsupported';
+      microphone.setAttribute('aria-pressed', String(enabled));
+      prepare.hidden = !canPrepare;
+    },
+  });
+
+  function sync() {
+    voice.setListening(!playing && document.visibilityState === 'visible');
+  }
+
+  function finish(message) {
+    playing = false;
+    play.disabled = false;
+    playbackStatus.textContent = message;
+    sync();
+  }
+
+  microphone.addEventListener('click', voice.toggle);
+  prepare.addEventListener('click', voice.prepare);
+  play.addEventListener('click', () => {
+    const call = calls[next++ % calls.length];
+    playing = true;
+    play.disabled = true;
+    sync();
+    playbackStatus.textContent = `Playing ${call}`;
+    caller.src = `../audio/${encodeURIComponent(call)}.mp3`;
+    caller.play().catch(() => finish('Playback failed'));
+  });
+  caller.addEventListener('ended', () => finish('Playback finished'));
+  caller.addEventListener('error', () => finish('Playback failed'));
+  document.addEventListener('visibilitychange', sync);
+  window.addEventListener('pagehide', () => voice.setListening(false));
+  window.addEventListener('pageshow', sync);
+  sync();
+</script>
+</html>

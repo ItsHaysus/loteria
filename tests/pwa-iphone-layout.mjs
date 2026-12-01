@@ -208,6 +208,255 @@ async function verifyCallerPlayback() {
   console.log('Caller playback passed');
 }
 
+async function verifySettings(context) {
+  const url = `${appUrl}?ai=dev`;
+  const { script: microphonePreload } = await bidi('script.addPreloadScript', {
+    contexts: [context],
+    functionDeclaration: `() => {
+      window.microphoneRequests = 0;
+      // Model a browser that exposes recognition without the on-device controls.
+      class BrowserManagedRecognition {
+        start() { window.microphoneRequests += 1; }
+      }
+      window.SpeechRecognition = BrowserManagedRecognition;
+      window.webkitSpeechRecognition = BrowserManagedRecognition;
+      navigator.mediaDevices.getUserMedia = () => {
+        window.microphoneRequests += 1;
+        return Promise.reject(new Error('Unexpected microphone request'));
+      };
+    }`,
+  });
+  await bidi('browsingContext.setViewport', { context, viewport: { width: 320, height: 667 } });
+  await bidi('browsingContext.navigate', { context, url, wait: 'complete' });
+  await waitFor('!btnStart.disabled && cardMetadataByFile.size === 54', 'The Settings test could not load the deck');
+
+  const idleSettings = await execute(`
+    btnSettings.click();
+    themeSelect.value = 'dark';
+    themeSelect.dispatchEvent(new Event('change'));
+    return !started && gameMain.hidden && gameHeader.hidden && !settingsScreen.hidden
+      && document.activeElement === settingsHeading && themeSelect.labels[0].textContent === 'Tema de color'
+      && document.documentElement.scrollWidth === innerWidth;
+  `);
+  if (!idleSettings) throw new Error('Settings did not open correctly on a narrow viewport');
+  const unavailableVoice = await execute(`
+    return microphoneControls.hidden && microphoneStatus.textContent.includes('no disponible')
+      && microphoneRequests === 0;
+  `);
+  if (!unavailableVoice) throw new Error('Settings exposed unsupported voice recognition or requested the microphone');
+  await execute('btnCloseSettings.click()');
+  await waitFor('settingsScreen.hidden && document.activeElement === btnSettings && !started',
+    'Returning from Settings started a round or lost focus');
+  await bidi('browsingContext.navigate', { context, url, wait: 'complete' });
+  await waitFor(`!btnStart.disabled && themeSelect.value === 'dark' && document.documentElement.dataset.theme === 'dark'
+    && cardMetadataByFile.size === 54`, 'The theme did not persist');
+
+  const manualControls = await execute(`
+    announce = () => {};
+    delayMs = 60000;
+    btnStart.click();
+    const canStart = started && !paused && !btnStart.disabled;
+    btnStart.click();
+    const canPause = paused && !btnStart.disabled;
+    btnStart.click();
+    return canStart && canPause && started && !paused && !btnStart.disabled && microphoneRequests === 0;
+  `);
+  if (!manualControls) throw new Error('Unsupported voice recognition interfered with manual start, pause, or resume');
+
+  await execute(`
+    dealOne();
+    dealOne();
+    window.beforeSettings = {
+      count: remainingLabel.textContent,
+      card: cardContent.firstElementChild,
+      history: dealtStrip.firstElementChild,
+      next: remaining[0],
+    };
+    window.sameRound = () => remainingLabel.textContent === beforeSettings.count
+      && cardContent.firstElementChild === beforeSettings.card && dealtStrip.firstElementChild === beforeSettings.history
+      && remaining[0] === beforeSettings.next;
+    btnAi.click();
+    window.LoteriaAi = { requestClue: () => new Promise(resolve => { window.resolveClue = resolve; }) };
+    dealOne();
+    btnSettings.click();
+    for (const key of ['r', ' ', '<', '>']) {
+      settingsHeading.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    }
+    resolveClue({ clue: 'Pista de prueba', source: 'fallback' });
+  `);
+  await waitFor('pendingClue?.result && paused && timerId === null && clueContent.hidden && sameRound() && delayMs === 60000',
+    'A pending clue or a game shortcut changed the round in Settings');
+  await execute('history.back()');
+  await waitFor('settingsScreen.hidden && paused && sameRound() && document.activeElement === btnSettings',
+    'Browser Back did not restore the paused round');
+
+  await execute('btnStart.click()');
+  await waitFor('!clueContent.hidden && !paused && sameRound()', 'Resume did not display the pending clue');
+  await execute(`
+    btnSettings.click();
+    settingsHeading.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  `);
+  await waitFor('settingsScreen.hidden && paused && !cardContent.hidden && clueContent.hidden && sameRound()',
+    'Escape did not restore the previous card after pausing a displayed clue');
+  await sleep(1900);
+  if (!await execute('return sameRound()')) throw new Error('A paused clue revealed its card');
+  await execute('btnStart.click()');
+  await waitFor('!pendingClue && dealt.length === 3 && dealt.at(-1) === beforeSettings.next && remaining.length === 51',
+    'Resume did not reveal the reserved card exactly once');
+  await execute("localStorage.removeItem('loteria-theme')");
+  await bidi('script.removePreloadScript', { script: microphonePreload });
+  console.log('Settings navigation, unsupported microphone fallback, theme, and pending-clue pause passed');
+}
+
+async function verifyDeckArtwork(context) {
+  await bidi('browsingContext.navigate', { context, url: appUrl, wait: 'complete' });
+  await waitFor('!btnStart.disabled', 'The artwork test could not load the deck');
+  const classic = await execute(`
+    window.calls = [];
+    announce = name => calls.push(name);
+    delayMs = 60000;
+    btnStart.click();
+    dealOne();
+    dealOne();
+    window.original = { dealt: [...dealt], remaining: [...remaining], count: remainingLabel.textContent };
+    return deckSelect.value === 'classic' && !cardContent.querySelector('.accessible-card')
+      && cardContent.querySelector('img').src === new URL(dealt.at(-1), location.href).href;
+  `);
+  if (!classic) throw new Error('A fresh profile did not use Classic artwork');
+
+  await execute(`
+    btnSettings.click();
+    deckSelect.value = 'accessible';
+    deckSelect.dispatchEvent(new Event('change'));
+    btnCloseSettings.click();
+  `);
+  await waitFor('settingsScreen.hidden && cardContent.querySelector("img")?.naturalWidth > 0'
+    + ' && dealtStrip.querySelector("img")?.naturalWidth > 0', 'Accessible artwork did not load');
+
+  const switched = await execute(`
+    const current = cardContent.querySelector('.accessible-card');
+    const previous = dealtStrip.querySelector('.accessible-card');
+    const matchingArt = (frame, card) => {
+      const img = frame?.querySelector('img');
+      const name = getCardNameFromSrc(card);
+      return img?.src === new URL(getAccessibleArtUrl(card), location.href).href && img.alt === name
+        && frame.querySelector('.accessible-card-name').textContent === name;
+    };
+    return matchingArt(current, original.dealt.at(-1)) && matchingArt(previous, original.dealt[0])
+      && remainingLabel.textContent === original.count && String(dealt) === String(original.dealt)
+      && String(remaining) === String(original.remaining) && paused && calls.length === 3
+      && document.documentElement.scrollWidth === innerWidth;
+  `);
+  if (!switched) throw new Error('Switching artwork changed the round or used the wrong images');
+
+  await execute("cardContent.querySelector('img').dispatchEvent(new Event('error'))");
+  if (!await execute("return cardContent.querySelector('img').src === new URL(dealt.at(-1), location.href).href")) {
+    throw new Error('Missing alternate artwork did not fall back to Classic');
+  }
+  await execute('btnStart.click(); dealOne()');
+  if (!await execute("return dealt.at(-1) === original.remaining[0] && calls.at(-1) === getCardNameFromSrc(dealt.at(-1))")) {
+    throw new Error('The artwork selection changed the next card or caller name');
+  }
+
+  await bidi('browsingContext.navigate', { context, url: appUrl, wait: 'complete' });
+  await waitFor("!btnStart.disabled && deckSelect.value === 'accessible'", 'The artwork preference did not persist');
+  const cached = await execute(`
+    return preloadDeck().then(async () => {
+      const responses = await Promise.all(fullDeck.flatMap(card => [card, getAccessibleArtUrl(card)])
+        .map(url => caches.match(url)));
+      return responses.every(response => response?.ok);
+    });
+  `);
+  if (!cached) throw new Error('The service worker did not cache all cards in both artwork sets');
+  await execute("localStorage.removeItem('loteria-deck-art')");
+  console.log('Artwork selection, fallback, and offline asset cache passed');
+}
+
+async function verifyCallerVoices(context) {
+  const { script: callerPreload } = await bidi('script.addPreloadScript', {
+    contexts: [context],
+    functionDeclaration: `() => {
+      const fetchAsset = window.fetch;
+      window.fetch = (url, options) => {
+        const path = new URL(url, location.href).pathname;
+        if (path.endsWith('/audio/callers.json')) return Promise.resolve(Response.json(['adult-woman', 'girl']));
+        if (path.includes('/audio/callers/')) {
+          const missing = path.endsWith('/girl/El%20Gallo.mp3');
+          return Promise.resolve(new Response('test clip', { status: missing ? 404 : 200 }));
+        }
+        return fetchAsset(url, options);
+      };
+    }`,
+  });
+  await bidi('browsingContext.navigate', { context, url: appUrl, wait: 'complete' });
+  await waitFor(`!btnStart.disabled && !callerSelect.querySelector('[value="adult-woman"]').disabled`,
+    'A complete approved caller pack was not available');
+  const defaultCaller = await execute(`
+    return callerSelect.value === 'original' && callerSelect.selectedOptions[0].textContent.includes('Hombre')
+      && callerSelect.querySelector('[value="girl"]').disabled && callerSelect.querySelector('[value="boy"]').disabled
+      && callerSelect.options.length === 4;
+  `);
+  if (!defaultCaller) throw new Error('Hombre was not selected or an incomplete or unapproved voice was available');
+
+  await execute(`
+    window.callAttempts = [];
+    window.holdTestCall = false;
+    playRecordedCall = (url, signal) => {
+      callAttempts.push(url);
+      if (holdTestCall) {
+        holdTestCall = false;
+        return new Promise(resolve => {
+          window.finishTestCall = resolve;
+          signal.addEventListener('abort', () => resolve(false), { once: true });
+        });
+      }
+      return Promise.resolve(!url.includes('/adult-woman/') || url.endsWith('/preview.mp3'));
+    };
+    delayMs = 60000;
+    btnStart.click();
+  `);
+  await waitFor('!callerController', 'The Original intro did not finish');
+  const liveCall = await execute(`
+    holdTestCall = true;
+    dealOne();
+    window.remainingBeforePreview = remaining.length;
+    window.cardBeforePreview = dealt.at(-1);
+    btnSettings.click();
+    callerSelect.value = 'adult-woman';
+    callerSelect.dispatchEvent(new Event('change'));
+    btnCallerPreview.click();
+    return paused && btnCallerPreview.disabled && callAttempts.length === 2
+      && callAttempts[0] === './audio/start.mp3' && !callerController.signal.aborted;
+  `);
+  if (!liveCall) throw new Error('Changing voices or previewing interrupted a live call');
+  await execute('finishTestCall(true)');
+  await waitFor('!btnCallerPreview.disabled', 'The preview stayed disabled after the call');
+  await execute('btnCallerPreview.click()');
+  await waitFor('!callerController && callAttempts.at(-1).endsWith("/adult-woman/preview.mp3")', 'The selected voice was not previewed');
+  const sameRound = await execute(`
+    return paused && remaining.length === remainingBeforePreview && dealt.at(-1) === cardBeforePreview;
+  `);
+  if (!sameRound) throw new Error('Preview changed the round');
+
+  await execute('btnCloseSettings.click()');
+  await waitFor('settingsScreen.hidden && paused', 'Closing Settings resumed the round automatically');
+  await execute('btnStart.click(); dealOne()');
+  await waitFor('!callerController && remaining.length === remainingBeforePreview - 1', 'A failed alternate call blocked the round');
+  const fallback = await execute(`
+    const card = getCardNameFromSrc(dealt.at(-1));
+    return callAttempts.at(-2) === getAudioUrl(card, 'adult-woman') && callAttempts.at(-1) === getAudioUrl(card);
+  `);
+  if (!fallback) throw new Error('A failed caller clip did not fall back to the matching Original clip');
+  await execute('btnRestart.click()');
+  await waitFor('!callerController && callAttempts.at(-1) === "./audio/start.mp3"', 'Restart changed the Original intro');
+
+  await bidi('browsingContext.navigate', { context, url: appUrl, wait: 'complete' });
+  await waitFor(`!btnStart.disabled && callerSelect.value === 'adult-woman'`, 'The available caller selection was lost on reload');
+  await execute("localStorage.removeItem('loteria-caller')");
+  await bidi('script.removePreloadScript', { script: callerPreload });
+  console.log('Caller availability, preview, fallback, restart, and persistence passed');
+}
+
 const tree = await bidi('browsingContext.getTree', {});
 const context = tree.contexts[0].context;
 const outputDir = '/tmp/loteria-iphone-layouts';
@@ -217,6 +466,9 @@ let savedTheme = 'system';
 
 try {
   await verifyCallerPlayback();
+  await verifySettings(context);
+  await verifyDeckArtwork(context);
+  await verifyCallerVoices(context);
   for (const device of devices.flatMap(device =>
     ['light', 'dark'].map(theme => ({ ...device, theme }))
   )) {
@@ -262,7 +514,7 @@ try {
         const value = element.getBoundingClientRect();
         return { x: value.x, y: value.y, width: value.width, height: value.height, bottom: value.bottom, right: value.right };
       };
-      const buttons = [...document.querySelectorAll('.controls .btn, #theme-select')].filter(visible);
+    const buttons = [...document.querySelectorAll('.controls .btn, #btn-settings')].filter(visible);
       const image = document.querySelector('#current-card img');
       return {
         viewport: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio },
