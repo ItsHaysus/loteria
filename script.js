@@ -66,6 +66,7 @@ const deckSelect = document.getElementById('deck-select');
 const callerSelect = document.getElementById('caller-select');
 const btnCallerPreview = document.getElementById('btn-caller-preview');
 const callerStatus = document.getElementById('caller-status');
+let loadingCallerPacks = false;
 const gameHeader = document.getElementById('game-header');
 const gameMain = document.getElementById('game-main');
 const TEXT = {
@@ -365,11 +366,17 @@ function preloadDeck(){
 }
 
 function updateCallerStatus(){
+  if (loadingCallerPacks) {
+    callerStatus.textContent = 'Las otras voces pueden no estar disponibles mientras se cargan.';
+    return;
+  }
   const unavailable = [...callerSelect.options].some(option => option.disabled);
   callerStatus.textContent = unavailable ? 'Las voces nuevas requieren un paquete aprobado y completo.' : '';
 }
 
 async function loadCallerPacks(){
+  loadingCallerPacks = true;
+  updateCallerStatus();
   try {
     const response = await fetch('./audio/callers.json');
     if (!response.ok) return;
@@ -388,8 +395,10 @@ async function loadCallerPacks(){
     if (available.some(option => option.value === saved)) callerSelect.value = saved;
   } catch (error) {
     console.warn('[audio] Could not load caller packs:', error);
+  } finally {
+    loadingCallerPacks = false;
+    updateCallerStatus();
   }
-  updateCallerStatus();
 }
 
 function shuffleDeck(){
@@ -800,7 +809,7 @@ btnCallerPreview.addEventListener('click', () => {
   runCaller(async signal => {
     updateCallerStatus();
     const played = await playRecordedCall(clip, signal);
-    if (!played && !signal.aborted && callerSelect.value === caller) {
+    if (!played && !loadingCallerPacks && !signal.aborted && callerSelect.value === caller) {
       callerStatus.textContent = 'No se pudo reproducir la muestra.';
     }
   }, true);
@@ -913,6 +922,7 @@ async function loadCardMetadata(){
   loadPreferences();
   showLoading();
   const cards = await loadDeckList();
+  if (!cards?.length) updateCallerStatus();
   if (!cards) {
     showPlaceholder('deckError');
     return;
