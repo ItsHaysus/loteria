@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#f7edda" />
   <meta name="color-scheme" content="light dark" />
-  <meta name="pwa-version" content="1.5.10" />
+  <meta name="pwa-version" content="1.5.11" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Lotería" />
@@ -107,7 +107,7 @@
         </select>
         <button id="btn-caller-preview" class="btn" type="button">Escuchar muestra</button>
       </div>
-      <p id="caller-status" role="status">Las voces nuevas requieren un paquete aprobado y completo.</p>
+      <p id="caller-status" role="status">Las otras voces pueden no estar disponibles mientras se cargan.</p>
     </section>
     <section class="settings-section" aria-labelledby="microphone-heading">
       <h2 id="microphone-heading">Micrófono y comandos de voz</h2>
@@ -137,7 +137,7 @@
       }
 
       // Load gameplay dependencies in order, and only in allowed launch contexts.
-      for (const src of ['ai-clue.js?v=1.4.4', 'voice-pause.js?v=1.5.8', 'script.js?v=1.5.10']) {
+      for (const src of ['ai-clue.js?v=1.4.4', 'voice-pause.js?v=1.5.8', 'script.js?v=1.5.11']) {
         const script = document.createElement('script');
         script.async = false;
         script.src = src;
