@@ -59,10 +59,68 @@
     };
   }
 
+  function pwaRecognition() {
+    let context;
+    let runtime;
+    const load = () => runtime ??= import('./pwa-voice/session.mjs').catch(error => {
+      runtime = null;
+      throw error;
+    });
+
+    return class {
+      static async available() {
+        return (await load()).availability();
+      }
+
+      static async install() {
+        return (await load()).prepare();
+      }
+
+      static primeAudio() {
+        context ??= new window.AudioContext();
+        void context.resume().catch(() => {});
+      }
+
+      static async authorize() {
+        await (await load()).activate(context);
+        return true;
+      }
+
+      async start() {
+        const { signal } = this.cancel = new AbortController();
+        try {
+          await (await load()).listen({
+            signal,
+            onStart: () => this.onstart(),
+            onCommand: () => {
+              const result = [{ transcript: 'buenas' }];
+              result.isFinal = true;
+              this.onresult({ results: [result], resultIndex: 0 });
+            },
+            onError: error => this.onerror({ error }),
+          });
+        } catch (error) {
+          if (!signal.aborted) {
+            this.onerror({ error: error.name === 'NotAllowedError' ? 'not-allowed' : 'audio-capture' });
+          }
+        }
+      }
+
+      abort() {
+        this.cancel?.abort();
+      }
+    };
+  }
+
   function create({ onPause, onStatus }) {
     const capacitor = window.Capacitor;
     const plugin = capacitor?.getPlatform?.() === 'ios' && capacitor.Plugins?.VoicePause;
-    const Recognition = plugin ? nativeRecognition(plugin) : [window.SpeechRecognition, window.webkitSpeechRecognition].find(
+    const pwa = !capacitor?.isNativePlatform?.() && !plugin
+      && (window.navigator?.standalone || window.matchMedia?.('(display-mode: standalone)').matches)
+      && window.isSecureContext && window.caches && window.AudioWorkletNode
+      && window.AudioContext && window.Worker && window.WebAssembly
+      && window.navigator?.mediaDevices?.getUserMedia;
+    const Recognition = plugin ? nativeRecognition(plugin) : pwa ? pwaRecognition() : [window.SpeechRecognition, window.webkitSpeechRecognition].find(
       candidate => candidate && typeof candidate.available === 'function'
         && 'processLocally' in candidate.prototype,
     );
@@ -143,7 +201,7 @@
           else if (error === 'language-not-supported') disable('unavailable');
           else disable('error');
         };
-        timeout = setTimeout(() => retry('timeout'), plugin ? 10000 : START_TIMEOUT_MS);
+        timeout = setTimeout(() => retry('timeout'), (plugin || pwa) ? 10000 : START_TIMEOUT_MS);
         session.start();
       } catch {
         retry('timeout');
@@ -175,7 +233,8 @@
       downloadable = null;
       report('checking');
       try {
-        for (const lang of SPANISH_LANGUAGES) {
+        Recognition.primeAudio?.();
+        for (const lang of pwa ? ['es'] : SPANISH_LANGUAGES) {
           const status = await Recognition.available(localOptions(lang));
           if (status === 'available') {
             language = lang;
@@ -185,7 +244,7 @@
             downloadable = lang;
           }
         }
-        if (language && plugin && !(await Recognition.authorize())) {
+        if (language && (plugin || pwa) && !(await Recognition.authorize())) {
           report('blocked');
           return;
         }
@@ -224,7 +283,7 @@
     }
 
     report(Recognition ? 'off' : 'unsupported');
-    return { setListening, toggle, prepare, native: Boolean(plugin), get enabled() { return enabled; } };
+    return { setListening, toggle, prepare, native: Boolean(plugin), keyword: Boolean(pwa), get enabled() { return enabled; } };
   }
 
   window.LoteriaVoicePause = { create };
