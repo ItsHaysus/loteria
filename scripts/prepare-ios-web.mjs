@@ -16,6 +16,7 @@ html = replaceRequired(html,
   'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover');
 // The native shell is already installed and provides its own offline assets.
 html = replaceRequired(html, 'if (appleMobile && !standalone) return;', 'if (false && appleMobile && !standalone) return;');
+html = replaceRequired(html, 'if (appleMobile && standalone) {', 'if (false && appleMobile && standalone) {');
 html = replaceRequired(html, "'ai-clue.js?v=1.4.4', ", '');
 html = replaceRequired(html, "if ('serviceWorker' in navigator) {", "if (false && 'serviceWorker' in navigator) {");
 html = replaceRequired(html, "document.getElementById('pwa-version').textContent = `PWA v${pwaVersion}`;", "document.getElementById('pwa-version').hidden = true;");
