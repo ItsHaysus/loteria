@@ -119,7 +119,7 @@ The iPhone supported manual play only in the tested build. Misses and false trig
 
 ### Voice pause in the installed PWA
 
-In the installed Home Screen game, open **Ajustes → Usar micrófono**. Select **Preparar español** once to download about 19 MB of model and runtime files, then enable the microphone and allow access. After setup, say “¡Buenas!” between calls to pause. Detection runs on the phone. The IPA uses Apple’s native speech recognizer.
+In the installed Home Screen game, open **Ajustes → Usar micrófono**. Select **Preparar español** once to download about 19 MB of model and runtime files, then enable the microphone and allow access. After setup, say “¡Buenas!” between calls to pause. Detection runs on the phone. The PWA remembers your microphone preference and restores it when you start the next round after reopening. The browser may request permission again. The IPA uses Apple’s native speech recognizer.
 
 The deployed browser assets in `pwa-voice/` are generated with `node scripts/build-pwa-keyword-test.mjs pwa-voice --gameplay`. When replacing those assets, advance the voice cache version in the browser session and service worker together.
 

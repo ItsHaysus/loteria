@@ -1,6 +1,7 @@
 (() => {
   'use strict';
 
+  const PWA_MICROPHONE_KEY = 'loteria-pwa-microphone';
   const SPANISH_LANGUAGES = ['es-MX', 'es-ES', 'es'];
   const MAX_ATTEMPTS = 2;
   const RETRY_DELAY_MS = 200;
@@ -62,7 +63,8 @@
   function pwaRecognition() {
     let context;
     let runtime;
-    const load = () => runtime ??= import('./pwa-voice/session.mjs').catch(error => {
+    let release;
+    const load = () => runtime ??= import('./pwa-voice/session.mjs?v=3').catch(error => {
       runtime = null;
       throw error;
     });
@@ -82,8 +84,14 @@
       }
 
       static async authorize() {
-        await (await load()).activate(context);
+        const module = await load();
+        await module.activate(context);
+        release = module.releaseMicrophone;
         return true;
+      }
+
+      static releaseMicrophone() {
+        release?.();
       }
 
       async start() {
@@ -127,6 +135,15 @@
     let language;
     let downloadable;
     let enabled = false;
+    let preferred = false;
+    if (pwa) {
+      try {
+        preferred = window.localStorage.getItem(PWA_MICROPHONE_KEY) === 'on';
+      } catch {
+        // Settings still work for the current session without storage.
+      }
+    }
+    let restorePending = preferred;
     let listeningAllowed = false;
     let preparing = false;
     let attempts = 0;
@@ -134,7 +151,7 @@
     let timeout;
 
     function report(state) {
-      onStatus({ state, enabled, canPrepare: Boolean(downloadable && !preparing) });
+      onStatus({ state, enabled, selected: enabled || preferred, canPrepare: Boolean(downloadable && !preparing) });
     }
 
     function stop() {
@@ -151,6 +168,7 @@
     function disable(state) {
       enabled = false;
       stop();
+      Recognition.releaseMicrophone?.();
       report(state);
     }
 
@@ -180,7 +198,7 @@
         session.onstart = () => {
           if (recognition !== session) return;
           clearTimeout(timeout);
-          timeout = setTimeout(() => retry('idle'), LISTEN_TIMEOUT_MS);
+          if (!pwa) timeout = setTimeout(() => retry('idle'), LISTEN_TIMEOUT_MS);
           report('listening');
         };
         session.onresult = event => {
@@ -208,26 +226,50 @@
       }
     }
 
-    function setListening(allowed) {
-      if (listeningAllowed === allowed) return;
-      listeningAllowed = allowed;
-      attempts = 0;
-      if (allowed) listen();
-      else {
-        stop();
-        if (enabled) report('waiting');
+    function setListening(allowed, holdMicrophone = false) {
+      if (listeningAllowed !== allowed) {
+        listeningAllowed = allowed;
+        attempts = 0;
+        if (allowed) listen();
+        else {
+          stop();
+          if (enabled) report('waiting');
+        }
       }
+      if (!allowed && !holdMicrophone) Recognition?.releaseMicrophone?.();
     }
 
     const localOptions = lang => ({ langs: [lang], processLocally: true });
 
+    function savePreference(value) {
+      if (!pwa) return;
+      preferred = value;
+      restorePending = false;
+      try {
+        if (value) window.localStorage.setItem(PWA_MICROPHONE_KEY, 'on');
+        else window.localStorage.removeItem(PWA_MICROPHONE_KEY);
+      } catch {
+        // Settings still work for the current session without storage.
+      }
+    }
+
     async function toggle() {
       if (!Recognition || preparing) return;
-      if (enabled) {
+      if (enabled || preferred) {
+        savePreference(false);
         disable('off');
-        return;
+      } else {
+        await enable();
       }
+    }
 
+    function restore() {
+      if (!restorePending || enabled || preparing) return;
+      restorePending = false;
+      void enable();
+    }
+
+    async function enable() {
       preparing = true;
       language = null;
       downloadable = null;
@@ -261,6 +303,7 @@
       }
       downloadable = null;
       enabled = true;
+      savePreference(true);
       attempts = 0;
       report('waiting');
       listen();
@@ -282,8 +325,8 @@
       report(ready ? 'ready' : 'prepareFailed');
     }
 
-    report(Recognition ? 'off' : 'unsupported');
-    return { setListening, toggle, prepare, native: Boolean(plugin), keyword: Boolean(pwa), get enabled() { return enabled; } };
+    report(Recognition ? (preferred ? 'restore' : 'off') : 'unsupported');
+    return { setListening, toggle, prepare, restore, native: Boolean(plugin), keyword: Boolean(pwa), get enabled() { return enabled; } };
   }
 
   window.LoteriaVoicePause = { create };

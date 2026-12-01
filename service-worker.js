@@ -9,10 +9,11 @@ const APP_SHELL = [
   './',
   './index.html',
   './styles.css?v=1.5.9',
-  './script.js?v=1.5.13',
+  './script.js?v=1.5.14',
   './ai-clue.js?v=1.4.4',
-  './voice-pause.js?v=1.5.13',
+  './voice-pause.js?v=1.5.14',
   './audio/callers.json',
+  './pwa-voice/session.mjs?v=3',
   './manifest.webmanifest',
   './icons/loteria-icon.svg',
   './icons/icon-192.png',
@@ -41,7 +42,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
 
-  if (url.pathname.includes('/pwa-voice/')) {
+  if (url.pathname.includes('/pwa-voice/') && !url.pathname.endsWith('/session.mjs')) {
     event.respondWith(caches.open('loteria-pwa-voice-v1').then(async cache =>
       await cache.match(event.request) || fetch(event.request)));
     return;
