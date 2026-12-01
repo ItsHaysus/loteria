@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#f7edda" />
   <meta name="color-scheme" content="light dark" />
-  <meta name="pwa-version" content="1.5.11" />
+  <meta name="pwa-version" content="1.5.12" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Lotería" />
   <title>Lotería</title>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -130,6 +130,12 @@
       const standalone = matchMedia('(display-mode: standalone)').matches
         || navigator.standalone === true;
       if (appleMobile && !standalone) return;
+
+      // Let iOS reserve system-bar space before revealing the Home Screen game.
+      if (appleMobile && standalone) {
+        document.querySelector('meta[name="viewport"]').content =
+          'width=device-width, initial-scale=1, viewport-fit=contain';
+      }
 
       document.getElementById('install-guide').hidden = true;
       for (const id of ['game-header', 'game-main', 'pwa-version']) {
