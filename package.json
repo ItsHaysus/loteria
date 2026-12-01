@@ -17,6 +17,8 @@
   },
   "devDependencies": {
     "@capacitor/assets": "4.0.0",
-    "@capacitor/cli": "8.6.3"
+    "@capacitor/cli": "8.6.3",
+    "@sherpaw/kws": "0.3.0",
+    "esbuild": "0.28.2"
   }
 }
