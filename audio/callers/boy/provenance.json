@@ -1,57 +1,70 @@
 {
-  "model_revision": "fd4b254389122332181a7c3db7f27e918eec64e3",
-  "qwen_tts": "0.1.1",
+  "model": "openbmb/VoxCPM2",
+  "model_revision": "7936080b41163874f38610f46f438e2c0757f9fd",
+  "voxcpm": "2.0.3",
   "torch": "2.15.0",
   "device": "cuda:0",
   "dtype": "bfloat16",
-  "attention": "sdpa",
-  "language": "Spanish",
-  "generation": {
-    "do_sample": true,
-    "temperature": 0.85,
-    "top_p": 0.95,
-    "top_k": 50,
-    "max_new_tokens": 512
-  },
+  "language": "Mexican Spanish",
   "voice": "boy",
-  "seed": 2601,
-  "batch_size": 2,
-  "reference_settings": {
-    "model_revision": "5ecdb67327fd37bb2e042aab12ff7391903235d3",
-    "qwen_tts": "0.1.1",
-    "torch": "2.15.0",
-    "device": "cuda:0",
-    "dtype": "bfloat16",
-    "attention": "sdpa",
-    "language": "Spanish",
-    "generation": {
-      "do_sample": true,
-      "temperature": 0.85,
-      "top_p": 0.95,
-      "top_k": 50,
-      "max_new_tokens": 512
-    },
-    "reference_text": "\u00a1Corre y se va con\u2026! \u00a1El gallo! \u00a1La sand\u00eda! \u00a1El violonchelo! \u00a1Las jaras!",
-    "profiles": {
-      "boy": {
-        "file": "boy.wav",
-        "sha256": "16baf77442b12f81ed193fe459d14d19b00577f98544740e46ac17c2698801c6",
-        "seed": 2644,
-        "instruction": "Ni\u00f1o de unos diez a\u00f1os, con voz clara de tono medio para su edad, sin falsete. Ritmo juguet\u00f3n. Espa\u00f1ol nativo del centro de M\u00e9xico. Canta las cartas de loter\u00eda en una reuni\u00f3n familiar, con sonrisa en la voz. Proyecta con alegr\u00eda sin gritar. Dale un leve ascenso a \u00abCorre y se va con\u00bb para invitar a escuchar. Haz pausas breves entre cartas, marca la s\u00edlaba t\u00f3nica y cierra cada nombre con una ca\u00edda corta y segura. Dicci\u00f3n clara y ritmo de preg\u00f3n hablado, a un paso \u00e1gil y natural. Sin melod\u00eda, m\u00fasica, efectos ni ruido de fondo."
-      }
-    }
+  "reference": {
+    "engine": "voxcpm2",
+    "seed": 4903,
+    "description": "A Mexican boy aged eleven or twelve, with a naturally boyish speaking voice. A medium-low child pitch, slightly husky with clear vowels and a little chest resonance. Natural Mexico City Spanish, speaking to his family at the table.",
+    "text": "¿Ya tienen sus tablas? ¡Corre y se va con...! ¡El gallo! ¡El cazo! ¡El nopal! ¡La sandía!",
+    "file": "nino-4903.wav",
+    "sha256": "f5b25c3e99f43e3046438a3bea5918630f7d037161f834c8958dbb3e43182949",
+    "cfg_value": 2.0,
+    "inference_timesteps": 14,
+    "max_len": 450
   },
-  "preview_source": "boy.wav",
+  "generation": {
+    "cfg_value": 2.0,
+    "inference_timesteps": 14,
+    "max_len": 90,
+    "mode": "reference",
+    "first_seed": 6100,
+    "seed_step": 1
+  },
+  "spoken_names": {
+    "El Violoncello": "El violonchelo"
+  },
+  "preview": {
+    "file": "nino.mp3",
+    "sha256": "0dbb640248c5ed390f3ea96cd4fa1ad55b2e9775db27476f78c186451b555764",
+    "bitrate_kbps": 96
+  },
   "mp3": {
     "sample_rate": 24000,
     "channels": 1,
-    "bitrate_kbps": 64
+    "bitrate_kbps": 64,
+    "target_lufs": -19.0
   },
   "regenerated_clips": {
-    "El Gallo.mp3": {
-      "seed": 2713,
-      "text": "\u00a1El g\u00e1-yo!",
-      "batch_size": 1
+    "El Camarón.mp3": {
+      "seed": 7647
+    },
+    "El Nopal.mp3": {
+      "seed": 7691
+    },
+    "El Violoncello.mp3": {
+      "seed": 7586
+    },
+    "La Araña.mp3": {
+      "seed": 7660
+    },
+    "La Dama.mp3": {
+      "seed": 7511
+    },
+    "La Estrella.mp3": {
+      "seed": 7670
+    },
+    "Las Jaras.mp3": {
+      "seed": 8454,
+      "text": "¡Las járas!",
+      "cfg_value": 2.5,
+      "mode": "reference-and-continuation",
+      "prompt_text": "¿Ya tienen sus tablas? Corre y se va con el gallo, el cazo, el nopal, la sandía."
     }
   }
 }
