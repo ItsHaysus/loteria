@@ -1,57 +1,60 @@
 {
-  "model_revision": "fd4b254389122332181a7c3db7f27e918eec64e3",
-  "qwen_tts": "0.1.1",
+  "model": "openbmb/VoxCPM2",
+  "model_revision": "7936080b41163874f38610f46f438e2c0757f9fd",
+  "voxcpm": "2.0.3",
   "torch": "2.15.0",
   "device": "cuda:0",
   "dtype": "bfloat16",
-  "attention": "sdpa",
-  "language": "Spanish",
-  "generation": {
-    "do_sample": true,
-    "temperature": 0.85,
-    "top_p": 0.95,
-    "top_k": 50,
-    "max_new_tokens": 512
-  },
+  "language": "Mexican Spanish",
   "voice": "adult-woman",
-  "seed": 2601,
-  "batch_size": 2,
-  "reference_settings": {
-    "model_revision": "5ecdb67327fd37bb2e042aab12ff7391903235d3",
-    "qwen_tts": "0.1.1",
-    "torch": "2.15.0",
-    "device": "cuda:0",
-    "dtype": "bfloat16",
-    "attention": "sdpa",
-    "language": "Spanish",
-    "generation": {
-      "do_sample": true,
-      "temperature": 0.85,
-      "top_p": 0.95,
-      "top_k": 50,
-      "max_new_tokens": 512
-    },
-    "reference_text": "\u00a1Corre y se va con\u2026! \u00a1El gallo! \u00a1La sand\u00eda! \u00a1El violonchelo! \u00a1Las jaras!",
-    "profiles": {
-      "adult-woman": {
-        "file": "adult-woman.wav",
-        "sha256": "d3534de1902934175c8899a9ab7c4957e7a30f3b51590b55a268e9c8292b8192",
-        "seed": 2622,
-        "instruction": "Mujer adulta, con voz c\u00e1lida de registro medio, resonante y segura. Espa\u00f1ol nativo del centro de M\u00e9xico. Canta las cartas de loter\u00eda en una reuni\u00f3n familiar, con sonrisa en la voz. Proyecta con alegr\u00eda sin gritar. Dale un leve ascenso a \u00abCorre y se va con\u00bb para invitar a escuchar. Haz pausas breves entre cartas, marca la s\u00edlaba t\u00f3nica y cierra cada nombre con una ca\u00edda corta y segura. Dicci\u00f3n clara y ritmo de preg\u00f3n hablado, a un paso \u00e1gil y natural. Sin melod\u00eda, m\u00fasica, efectos ni ruido de fondo."
-      }
-    }
+  "reference": {
+    "engine": "voxcpm2",
+    "seed": 4802,
+    "description": "Mature Mexican woman, 38 years old, warm adult contralto. Natural low speaking pitch, full voice and steady breath. Mexican Spanish from Mexico City. Clear, calmly amused conversation with family.",
+    "text": "¿Ya tienen sus tablas? ¡Corre y se va con...! ¡El gallo! ¡El cazo! ¡El nopal! ¡La sandía!",
+    "file": "mujer-4802.wav",
+    "sha256": "a773a50856e73196b41cfd0b88577989719359d214450cfb67b4a97cc5c26e16",
+    "cfg_value": 2.5,
+    "inference_timesteps": 14,
+    "max_len": 450
   },
-  "preview_source": "adult-woman.wav",
+  "generation": {
+    "cfg_value": 2.0,
+    "inference_timesteps": 14,
+    "max_len": 90,
+    "mode": "reference",
+    "first_seed": 6000,
+    "seed_step": 1
+  },
+  "spoken_names": {
+    "El Violoncello": "El violonchelo"
+  },
+  "preview": {
+    "file": "mujer.mp3",
+    "sha256": "0c0d88b6742585788d110dfba6ef1eaead25662c0731fa58b5a596b7d358b3d8",
+    "bitrate_kbps": 96
+  },
   "mp3": {
     "sample_rate": 24000,
     "channels": 1,
-    "bitrate_kbps": 64
+    "bitrate_kbps": 64,
+    "target_lufs": -19.0
   },
   "regenerated_clips": {
-    "Las Jaras.mp3": {
-      "seed": 2742,
-      "text": "\u00a1LAS JARAS!",
-      "batch_size": 1
+    "El Alacrán.mp3": {
+      "seed": 7196
+    },
+    "El Apache.mp3": {
+      "seed": 7186
+    },
+    "El Camarón.mp3": {
+      "seed": 7147
+    },
+    "El Sol.mp3": {
+      "seed": 7225
+    },
+    "La Palma.mp3": {
+      "seed": 7251
     }
   }
 }

@@ -54,7 +54,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Recorded calls are immutable assets; cache them after the first warm-up request.
+  // Cache recorded calls for the lifetime of this app version.
   if (url.pathname.includes('/audio/')) {
     const getResponse = url.pathname.endsWith('.json') ? networkFirst : serveAudio;
     event.respondWith(getResponse(event.request));
@@ -112,7 +112,8 @@ async function cacheAsset(request) {
 
 async function serveAudio(request) {
   const range = request.headers.get('Range');
-  const fullRequest = range ? new Request(request.url) : request;
+  // Revalidate the HTTP cache on a miss in the current app cache.
+  const fullRequest = new Request(range ? request.url : request, { cache: 'no-cache' });
   const response = await cacheAsset(fullRequest);
 
   const bounds = /^bytes=(\d*)-(\d*)$/i.exec(range || '');
