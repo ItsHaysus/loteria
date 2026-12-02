@@ -1,5 +1,7 @@
 # Repository workflow
 
+- Follow the project guidelines in [`.agent`](.agent).
+
 - Before starting any new repository work, switch to `master`, fetch `origin`, and fast-forward local `master` to the latest `origin/master`. Do not overwrite or discard a dirty working tree to do this.
 - Create a focused work branch only after local `master` is current.
 - Keep commits scoped, run the relevant checks, push the branch, and open pull requests against `master`.
