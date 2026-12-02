@@ -15,7 +15,7 @@
   },
   "voice": "boy",
   "seed": 2601,
-  "batch_size": 8,
+  "batch_size": 2,
   "reference_settings": {
     "model_revision": "5ecdb67327fd37bb2e042aab12ff7391903235d3",
     "qwen_tts": "0.1.1",
@@ -31,13 +31,13 @@
       "top_k": 50,
       "max_new_tokens": 512
     },
-    "reference_text": "\u00a1Buenas! Escuchen con atenci\u00f3n. \u00a1El gallo! \u00a1La garza! \u00a1La estrella!",
+    "reference_text": "\u00a1Corre y se va con\u2026! \u00a1El gallo! \u00a1La sand\u00eda! \u00a1El violonchelo! \u00a1Las jaras!",
     "profiles": {
       "boy": {
         "file": "boy.wav",
-        "sha256": "8316aeff24322be2938f065d2c2353be5fe54fd21d74fc8f43190aa99b17b2f7",
-        "seed": 2604,
-        "instruction": "An enthusiastic young boy with a clear, youthful speaking voice and a playful cadence. Native Mexican Spanish from central Mexico. An upbeat Loter\u00eda caller speaking clearly at a moderate pace. A short pause between card names, with emphasis on each card. Natural speech. Clean, dry voice without music or background noise."
+        "sha256": "16baf77442b12f81ed193fe459d14d19b00577f98544740e46ac17c2698801c6",
+        "seed": 2644,
+        "instruction": "Ni\u00f1o de unos diez a\u00f1os, con voz clara de tono medio para su edad, sin falsete. Ritmo juguet\u00f3n. Espa\u00f1ol nativo del centro de M\u00e9xico. Canta las cartas de loter\u00eda en una reuni\u00f3n familiar, con sonrisa en la voz. Proyecta con alegr\u00eda sin gritar. Dale un leve ascenso a \u00abCorre y se va con\u00bb para invitar a escuchar. Haz pausas breves entre cartas, marca la s\u00edlaba t\u00f3nica y cierra cada nombre con una ca\u00edda corta y segura. Dicci\u00f3n clara y ritmo de preg\u00f3n hablado, a un paso \u00e1gil y natural. Sin melod\u00eda, m\u00fasica, efectos ni ruido de fondo."
       }
     }
   },
@@ -46,5 +46,12 @@
     "sample_rate": 24000,
     "channels": 1,
     "bitrate_kbps": 64
+  },
+  "regenerated_clips": {
+    "El Gallo.mp3": {
+      "seed": 2713,
+      "text": "\u00a1El g\u00e1-yo!",
+      "batch_size": 1
+    }
   }
 }
