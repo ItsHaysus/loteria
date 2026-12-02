@@ -12,16 +12,18 @@ import tempfile
 os.environ["HF_HUB_OFFLINE"] = "1"
 
 ROOT = Path(__file__).resolve().parents[1]
-REFERENCE_TEXT = "¡Buenas! Escuchen con atención. ¡El gallo! ¡La garza! ¡La estrella!"
+REFERENCE_TEXT = "¡Corre y se va con…! ¡El gallo! ¡La sandía! ¡El violonchelo! ¡Las jaras!"
 PROFILES = {
-    "adult-woman": "An adult woman with a bright, expressive mid-range voice, warm and lively.",
-    "girl": "A cheerful young girl with a light, higher-pitched voice, clear and natural.",
-    "boy": "An enthusiastic young boy with a clear, youthful speaking voice and a playful cadence.",
+    "adult-woman": "Mujer adulta, con voz cálida de registro medio, resonante y segura.",
+    "girl": "Niña en edad escolar, con voz ligera y aguda, alegre y natural al hablar.",
+    "boy": "Niño de unos diez años, con voz clara de tono medio para su edad, sin falsete. Ritmo juguetón.",
 }
 STYLE = (
-    "Native Mexican Spanish from central Mexico. An upbeat Lotería caller speaking clearly at a "
-    "moderate pace. A short pause between card names, with emphasis on each card. Natural speech. "
-    "Clean, dry voice without music or background noise."
+    "Español nativo del centro de México. Canta las cartas de lotería en una reunión familiar, "
+    "con sonrisa en la voz. Proyecta con alegría sin gritar. Dale un leve ascenso a «Corre y se va "
+    "con» para invitar a escuchar. Haz pausas breves entre cartas, marca la sílaba tónica y cierra "
+    "cada nombre con una caída corta y segura. Dicción clara y ritmo de pregón hablado, a un paso "
+    "ágil y natural. Sin melodía, música, efectos ni ruido de fondo."
 )
 GENERATION = {"do_sample": True, "temperature": 0.85, "top_p": 0.95, "top_k": 50, "max_new_tokens": 512}
 SPOKEN_NAMES = {"El Violoncello": "El violonchelo"}

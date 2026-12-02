@@ -11,4 +11,6 @@
 
 ## Asset generation with a local LLM
 
-Whenever Lotería needs new assets generated with a local LLM, SSH into the CachyOS PC at `192.168.1.123`. Use Ollama on that machine to download the model appropriate for the asset and run generation there. Save the generated assets in the Lotería repository on the CachyOS PC.
+- Generate Lotería assets on the CachyOS PC at `192.168.1.123`. If the current session is already running on that PC, use the local shell directly. From another machine, connect over SSH to `192.168.1.123`.
+- Use Ollama on the CachyOS PC to download the model appropriate for the asset and run generation there.
+- The Lotería checkout on the CachyOS PC is `/home/jesus/Documents/repos/loteria`. Use that checkout as the working directory and save generated assets in their appropriate directories within it.

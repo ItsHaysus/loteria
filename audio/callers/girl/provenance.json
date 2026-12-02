@@ -15,7 +15,7 @@
   },
   "voice": "girl",
   "seed": 2601,
-  "batch_size": 8,
+  "batch_size": 2,
   "reference_settings": {
     "model_revision": "5ecdb67327fd37bb2e042aab12ff7391903235d3",
     "qwen_tts": "0.1.1",
@@ -31,13 +31,13 @@
       "top_k": 50,
       "max_new_tokens": 512
     },
-    "reference_text": "\u00a1Buenas! Escuchen con atenci\u00f3n. \u00a1El gallo! \u00a1La garza! \u00a1La estrella!",
+    "reference_text": "\u00a1Corre y se va con\u2026! \u00a1El gallo! \u00a1La sand\u00eda! \u00a1El violonchelo! \u00a1Las jaras!",
     "profiles": {
       "girl": {
         "file": "girl.wav",
-        "sha256": "2839e21b452eb023b61013b999f4fa89d30c032c9e6d6ca4684043d24ddd84c3",
-        "seed": 2603,
-        "instruction": "A cheerful young girl with a light, higher-pitched voice, clear and natural. Native Mexican Spanish from central Mexico. An upbeat Loter\u00eda caller speaking clearly at a moderate pace. A short pause between card names, with emphasis on each card. Natural speech. Clean, dry voice without music or background noise."
+        "sha256": "344ea263d684dd92b3cfe0429def072fb9b7a1f8358990ca560c9e17e8e9cc03",
+        "seed": 2613,
+        "instruction": "Ni\u00f1a en edad escolar, con voz ligera y aguda, alegre y natural al hablar. Espa\u00f1ol nativo del centro de M\u00e9xico. Canta las cartas de loter\u00eda en una reuni\u00f3n familiar, con sonrisa en la voz. Proyecta con alegr\u00eda sin gritar. Dale un leve ascenso a \u00abCorre y se va con\u00bb para invitar a escuchar. Haz pausas breves entre cartas, marca la s\u00edlaba t\u00f3nica y cierra cada nombre con una ca\u00edda corta y segura. Dicci\u00f3n clara y ritmo de preg\u00f3n hablado, a un paso \u00e1gil y natural. Sin melod\u00eda, m\u00fasica, efectos ni ruido de fondo."
       }
     }
   },
@@ -46,5 +46,18 @@
     "sample_rate": 24000,
     "channels": 1,
     "bitrate_kbps": 64
+  },
+  "regenerated_clips": {
+    "El Apache.mp3": {
+      "seed": 2703,
+      "batch_size": 1,
+      "text": "\u00a1El Apache!"
+    },
+    "Las Jaras.mp3": {
+      "seed": 2722,
+      "batch_size": 1,
+      "text": "\u00a1El violonchelo! \u00a1Las jaras!",
+      "trim_start_seconds": 1.576
+    }
   }
 }
