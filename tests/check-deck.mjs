@@ -6,6 +6,7 @@ if (!Array.isArray(deck) || deck.length === 0 || new Set(deck).size !== deck.len
 }
 
 const assets = ['audio/start.mp3'];
+const artworkDirectories = ['Cards', 'Cards/accessible', 'Cards/narda-ai'];
 const cardClips = [];
 for (const file of deck) {
   if (typeof file !== 'string' || !/^[^/\\]+\.webp$/.test(file)) {
@@ -13,7 +14,7 @@ for (const file of deck) {
   }
   const clip = `${file.slice(0, -5)}.mp3`;
   cardClips.push(clip);
-  assets.push(`Cards/${file}`, `Cards/accessible/${file}`, `audio/${clip}`);
+  assets.push(...artworkDirectories.map(directory => `${directory}/${file}`), `audio/${clip}`);
 }
 
 const approved = JSON.parse(await readFile(new URL('../audio/callers.json', import.meta.url), 'utf8'));

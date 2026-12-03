@@ -207,8 +207,9 @@ function loadPreferences(){
   }
 }
 
-function getAccessibleArtUrl(card){
-  return `./Cards/accessible/${encodeURIComponent(getFileNameFromSrc(card))}`;
+function getCardArtUrl(card, artwork){
+  if (artwork === 'classic') return card;
+  return `./Cards/${artwork}/${encodeURIComponent(getFileNameFromSrc(card))}`;
 }
 
 function createCardFrame(card){
@@ -217,20 +218,21 @@ function createCardFrame(card){
 
   const img = new Image();
   const name = getCardNameFromSrc(card);
+  const artwork = deckSelect.value;
+  const src = getCardArtUrl(card, artwork);
   img.alt = name;
-  if (deckSelect.value === 'accessible') {
+  if (src !== card) img.addEventListener('error', () => { img.src = card; }, { once: true });
+  img.src = src;
+  if (artwork === 'accessible') {
     const face = document.createElement('div');
     face.className = 'accessible-card';
     const label = document.createElement('span');
     label.className = 'accessible-card-name';
     label.textContent = name;
     label.setAttribute('aria-hidden', 'true');
-    img.addEventListener('error', () => { img.src = card; }, { once: true });
-    img.src = getAccessibleArtUrl(card);
     face.append(img, label);
     frame.appendChild(face);
   } else {
-    img.src = card;
     frame.appendChild(img);
   }
 
@@ -340,9 +342,9 @@ function preloadAsset(url, priority = 'low'){
 }
 
 function getCardAssets(card){
-  const alternate = getAccessibleArtUrl(card);
-  const artwork = deckSelect.value === 'accessible' ? [alternate, card] : [card, alternate];
-  return [artwork[0], getAudioUrl(getCardNameFromSrc(card)), artwork[1]];
+  const artwork = deckSelect.value;
+  const fallback = artwork === 'classic' ? 'accessible' : 'classic';
+  return [getCardArtUrl(card, artwork), getAudioUrl(getCardNameFromSrc(card)), getCardArtUrl(card, fallback)];
 }
 
 function preloadUpcomingCards(){
@@ -786,7 +788,8 @@ if (supportsSpeech()) {
 updateAiButton();
 
 try {
-  if (localStorage.getItem(DECK_STORAGE_KEY) === 'accessible') deckSelect.value = 'accessible';
+  const savedArtwork = localStorage.getItem(DECK_STORAGE_KEY);
+  if (Array.from(deckSelect.options).some(option => option.value === savedArtwork)) deckSelect.value = savedArtwork;
 } catch (error) {
   console.warn('Could not load deck artwork preference:', error);
 }
@@ -799,6 +802,7 @@ deckSelect.addEventListener('change', () => {
   }
   renderDeckArtwork();
   preloadUpcomingCards();
+  void preloadDeck();
 });
 
 callerSelect.addEventListener('change', () => {

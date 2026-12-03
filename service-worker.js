@@ -9,7 +9,7 @@ const APP_SHELL = [
   './',
   './index.html',
   './styles.css?v=1.5.17',
-  './script.js?v=1.5.14',
+  './script.js?v=1.5.18',
   './ai-clue.js?v=1.4.4',
   './voice-pause.js?v=1.5.14',
   './audio/callers.json',

@@ -339,7 +339,7 @@ async function verifyDeckArtwork(context) {
     const matchingArt = (frame, card) => {
       const img = frame?.querySelector('img');
       const name = getCardNameFromSrc(card);
-      return img?.src === new URL(getAccessibleArtUrl(card), location.href).href && img.alt === name
+      return img?.src === new URL(getCardArtUrl(card, 'accessible'), location.href).href && img.alt === name
         && frame.querySelector('.accessible-card-name').textContent === name;
     };
     return matchingArt(current, original.dealt.at(-1)) && matchingArt(previous, original.dealt[0])
@@ -353,21 +353,44 @@ async function verifyDeckArtwork(context) {
   if (!await execute("return cardContent.querySelector('img').src === new URL(dealt.at(-1), location.href).href")) {
     throw new Error('Missing alternate artwork did not fall back to Classic');
   }
+
+  await execute(`
+    btnSettings.click();
+    deckSelect.value = 'narda-ai';
+    deckSelect.dispatchEvent(new Event('change'));
+    btnCloseSettings.click();
+  `);
+  await waitFor('settingsScreen.hidden && cardContent.querySelector("img")?.naturalWidth > 0'
+    + ' && dealtStrip.querySelector("img")?.naturalWidth > 0', 'Narda artwork did not load');
+
+  const narda = await execute(`
+    const matchingArt = (frame, card) => {
+      const img = frame.querySelector('img');
+      const src = './Cards/narda-ai/' + encodeURIComponent(getFileNameFromSrc(card));
+      return img.src === new URL(src, location.href).href && img.alt === getCardNameFromSrc(card);
+    };
+    return matchingArt(cardContent, original.dealt.at(-1)) && matchingArt(dealtStrip, original.dealt[0])
+      && remainingLabel.textContent === original.count && String(dealt) === String(original.dealt)
+      && String(remaining) === String(original.remaining) && paused && calls.length === 3;
+  `);
+  if (!narda) throw new Error('Narda artwork changed the round or used the wrong images');
+
   await execute('btnStart.click(); dealOne()');
   if (!await execute("return dealt.at(-1) === original.remaining[0] && calls.at(-1) === getCardNameFromSrc(dealt.at(-1))")) {
     throw new Error('The artwork selection changed the next card or caller name');
   }
 
   await bidi('browsingContext.navigate', { context, url: appUrl, wait: 'complete' });
-  await waitFor("!btnStart.disabled && deckSelect.value === 'accessible'", 'The artwork preference did not persist');
+  await waitFor("!btnStart.disabled && deckSelect.value === 'narda-ai'", 'The Narda artwork preference did not persist');
   const cached = await execute(`
     return preloadDeck().then(async () => {
-      const responses = await Promise.all(fullDeck.flatMap(card => [card, getAccessibleArtUrl(card)])
+      const artwork = ['classic', 'accessible', 'narda-ai'];
+      const responses = await Promise.all(fullDeck.flatMap(card => artwork.map(style => getCardArtUrl(card, style)))
         .map(url => caches.match(url)));
       return responses.every(response => response?.ok);
     });
   `);
-  if (!cached) throw new Error('The service worker did not cache all cards in both artwork sets');
+  if (!cached) throw new Error('The service worker did not cache all three artwork sets');
   await execute("localStorage.removeItem('loteria-deck-art')");
   console.log('Artwork selection, fallback, and offline asset cache passed');
 }
