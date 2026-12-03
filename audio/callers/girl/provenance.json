@@ -1,50 +1,111 @@
 {
-  "model_revision": "fd4b254389122332181a7c3db7f27e918eec64e3",
-  "qwen_tts": "0.1.1",
+  "model": "openbmb/VoxCPM2",
+  "model_revision": "7936080b41163874f38610f46f438e2c0757f9fd",
+  "voxcpm": "2.0.3",
   "torch": "2.15.0",
   "device": "cuda:0",
   "dtype": "bfloat16",
-  "attention": "sdpa",
-  "language": "Spanish",
-  "generation": {
-    "do_sample": true,
-    "temperature": 0.85,
-    "top_p": 0.95,
-    "top_k": 50,
-    "max_new_tokens": 512
-  },
+  "language": "Mexican Spanish",
   "voice": "girl",
-  "seed": 2601,
-  "batch_size": 8,
-  "reference_settings": {
-    "model_revision": "5ecdb67327fd37bb2e042aab12ff7391903235d3",
-    "qwen_tts": "0.1.1",
-    "torch": "2.15.0",
-    "device": "cuda:0",
-    "dtype": "bfloat16",
-    "attention": "sdpa",
-    "language": "Spanish",
-    "generation": {
-      "do_sample": true,
-      "temperature": 0.85,
-      "top_p": 0.95,
-      "top_k": 50,
-      "max_new_tokens": 512
-    },
-    "reference_text": "\u00a1Buenas! Escuchen con atenci\u00f3n. \u00a1El gallo! \u00a1La garza! \u00a1La estrella!",
-    "profiles": {
-      "girl": {
-        "file": "girl.wav",
-        "sha256": "2839e21b452eb023b61013b999f4fa89d30c032c9e6d6ca4684043d24ddd84c3",
-        "seed": 2603,
-        "instruction": "A cheerful young girl with a light, higher-pitched voice, clear and natural. Native Mexican Spanish from central Mexico. An upbeat Loter\u00eda caller speaking clearly at a moderate pace. A short pause between card names, with emphasis on each card. Natural speech. Clean, dry voice without music or background noise."
-      }
-    }
+  "reference": {
+    "engine": "voxcpm2",
+    "seed": 4720,
+    "description": "A Mexican girl of eight. Young female child voice with gentle brightness and naturally light resonance. A clear conversational pitch for a schoolgirl. Native central Mexican Spanish with playful family-game intonation.",
+    "text": "¿Ya tienen sus tablas? ¡Corre y se va con...! ¡El gallo! ¡El cazo! ¡El nopal! ¡La sandía!",
+    "file": "nina-4720.wav",
+    "sha256": "55b7f9ded637d122c2ad0c3a6c0db30a400c6ea35c32852d4df226e5ccae01cd",
+    "cfg_value": 2.2,
+    "inference_timesteps": 12,
+    "max_len": 450
   },
-  "preview_source": "girl.wav",
+  "generation": {
+    "cfg_value": 2.0,
+    "inference_timesteps": 14,
+    "max_len": 90,
+    "mode": "reference",
+    "first_seed": 6200,
+    "seed_step": 1
+  },
+  "spoken_names": {
+    "El Violoncello": "El violonchelo"
+  },
+  "preview": {
+    "file": "nina.mp3",
+    "sha256": "58086ba643dfa68da1759c6c0eb501838a6d88f6c63f6cc2c122cf46cf49c9b4",
+    "bitrate_kbps": 96
+  },
   "mp3": {
     "sample_rate": 24000,
     "channels": 1,
-    "bitrate_kbps": 64
+    "bitrate_kbps": 64,
+    "target_lufs": -19.0
+  },
+  "regenerated_clips": {
+    "El Apache.mp3": {
+      "seed": 10186,
+      "cfg_value": 2.75,
+      "mode": "reference-and-continuation",
+      "prompt_text": "¿Ya tienen sus tablas? Corre y se va con el gallo, el cazo, el nopal, la sandía."
+    },
+    "El Arpa.mp3": {
+      "seed": 10261,
+      "cfg_value": 2.75,
+      "mode": "reference-and-continuation",
+      "prompt_text": "¿Ya tienen sus tablas? Corre y se va con el gallo, el cazo, el nopal, la sandía."
+    },
+    "El Bandolón.mp3": {
+      "seed": 10082,
+      "cfg_value": 3.0
+    },
+    "El Cotorro.mp3": {
+      "seed": 10117,
+      "cfg_value": 3.0
+    },
+    "El Pescado.mp3": {
+      "seed": 10247,
+      "cfg_value": 3.0
+    },
+    "El Sol.mp3": {
+      "seed": 10225,
+      "cfg_value": 2.5,
+      "mode": "reference-and-continuation",
+      "prompt_text": "¿Ya tienen sus tablas? Corre y se va con el gallo, el cazo, el nopal, la sandía."
+    },
+    "La Araña.mp3": {
+      "seed": 10162,
+      "cfg_value": 3.0
+    },
+    "La Botella.mp3": {
+      "seed": 10037,
+      "cfg_value": 3.0
+    },
+    "La Dama.mp3": {
+      "seed": 8611,
+      "text": "¡La dáma!",
+      "cfg_value": 2.5
+    },
+    "La Muerte.mp3": {
+      "seed": 10067,
+      "cfg_value": 3.0
+    },
+    "La Pera.mp3": {
+      "seed": 10072,
+      "cfg_value": 3.0
+    },
+    "La Sandía.mp3": {
+      "seed": 10137,
+      "cfg_value": 3.0
+    },
+    "Las Jaras.mp3": {
+      "seed": 11200,
+      "cfg_value": 2.75,
+      "text": "¡El nopal! ¡La sandía! ... ¡Las jaras!",
+      "inference_timesteps": 14,
+      "max_len": 90,
+      "trim_start_seconds": 2.61,
+      "trim_end_seconds": 3.84,
+      "fade_in_seconds": 0.008,
+      "mode": "reference"
+    }
   }
 }

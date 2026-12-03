@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#f7edda" />
   <meta name="color-scheme" content="light dark" />
-  <meta name="pwa-version" content="1.5.12" />
+  <meta name="pwa-version" content="1.5.17" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Lotería" />
@@ -25,7 +25,7 @@
         : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=1.5.9" />
+  <link rel="stylesheet" href="styles.css?v=1.5.17" />
 </head>
 <body>
   <main id="install-guide" class="install-guide" aria-labelledby="install-heading">
@@ -135,6 +135,9 @@
       if (appleMobile && standalone) {
         document.querySelector('meta[name="viewport"]').content =
           'width=device-width, initial-scale=1, viewport-fit=contain';
+        if (/iPhone|iPod/.test(navigator.userAgent)) {
+          document.documentElement.classList.add('iphone-home-screen');
+        }
       }
 
       document.getElementById('install-guide').hidden = true;
@@ -143,7 +146,7 @@
       }
 
       // Load gameplay dependencies in order, and only in allowed launch contexts.
-      for (const src of ['ai-clue.js?v=1.4.4', 'voice-pause.js?v=1.5.8', 'script.js?v=1.5.11']) {
+      for (const src of ['ai-clue.js?v=1.4.4', 'voice-pause.js?v=1.5.14', 'script.js?v=1.5.14']) {
         const script = document.createElement('script');
         script.async = false;
         script.src = src;

@@ -53,6 +53,28 @@ body {
   }
 }
 
+/* The installed iPhone web app may report a zero bottom inset and blur past the top inset. */
+.iphone-home-screen {
+  --safe-bottom: max(env(safe-area-inset-bottom, 0px), 34px);
+}
+
+@media (orientation: portrait) {
+  .iphone-home-screen .topbar,
+  .iphone-home-screen .settings-screen {
+    padding-block-start: calc(20px + var(--safe-top));
+  }
+}
+
+@media (orientation: landscape) {
+  .iphone-home-screen {
+    --safe-bottom: max(env(safe-area-inset-bottom, 0px), 21px);
+  }
+}
+
+.iphone-home-screen .main {
+  padding-block-end: calc(14px + var(--safe-bottom));
+}
+
 .version-watermark {
   position: fixed;
   right: calc(8px + var(--safe-right));

@@ -117,6 +117,12 @@ Tested PWA 1.5.8 over HTTPS on November 29, 2026.
 
 The iPhone supported manual play only in the tested build. Misses and false triggers under table noise were not measured. The issue remains open pending final results before and after caller playback with on-device or approved browser-managed recognition. [Issue #27](https://github.com/ItsHaysus/loteria/issues/27)
 
+### Voice pause in the installed PWA
+
+In the installed Home Screen game, open **Ajustes → Usar micrófono**. Select **Preparar español** once to download about 19 MB of model and runtime files, then enable the microphone and allow access. After setup, say “¡Buenas!” between calls to pause. Detection runs on the phone. The PWA remembers your microphone preference and restores it when you start the next round after reopening. The browser may request permission again. The IPA uses Apple’s native speech recognizer.
+
+The deployed browser assets in `pwa-voice/` are generated with `node scripts/build-pwa-keyword-test.mjs pwa-voice --gameplay`. When replacing those assets, advance the voice cache version in the browser session and service worker together.
+
 ### Evaluate offline “¡Buenas!” detection for the PWA
 
 The browser microphone test for [issue #45](https://github.com/ItsHaysus/loteria/issues/45) runs a pinned Spanish keyword model in a WebAssembly worker. Building the test downloads the model. Once served, the page reads the model from its own origin and processes microphone audio locally.
@@ -155,11 +161,15 @@ In the browser, click Iniciar and check that the cards appear and recorded calls
 
 Hombre is the existing default caller, including the original intro and every original card recording. The male Mexican Spanish recordings were restored from `5f221b2`, which documented local Qwen3-TTS VoiceDesign and Base generation. [Original caller generation record](https://github.com/ItsHaysus/loteria/blob/5f221b2ce38e595a8876a2fe83508ace0ea7c23a/README.md)
 
-Traditional callers often recite humorous, rhyming verses before naming a card. The [CONADE guide to traditional Mexican games](https://historico.conade.gob.mx/eventos/autoctonos2015/paginas/autoctonos_libro.pdf), a [traditional game demonstration](https://www.youtube.com/watch?v=e782OmumlyA), and the [Revista de Literaturas Populares study “Coplas de la lotería en México”](http://rlp.culturaspopulares.org/textos/13/03-Libertad.pdf) document that style. The study records a regional oral version from Ciudad Madero, Tamaulipas; these verses vary by place, so Lotería keeps its short opener and card names while using a lively, clear pregón delivery to preserve game pacing. The finished files are mono MP3s at 24 kHz and 64 kbps.
+Traditional callers often recite humorous, rhyming verses before naming a card. The [CONADE guide to traditional Mexican games](https://historico.conade.gob.mx/eventos/autoctonos2015/paginas/autoctonos_libro.pdf), a [traditional game demonstration](https://www.youtube.com/watch?v=e782OmumlyA), and the [Revista de Literaturas Populares study “Coplas de la lotería en México”](http://rlp.culturaspopulares.org/textos/13/03-Libertad.pdf) document that style. The study records a regional oral version from Ciudad Madero, Tamaulipas; these verses vary by place, so Lotería keeps its short opener and card names while using a lively, clear pregón delivery to preserve game pacing. The card calls are mono MP3s at 24 kHz and 64 kbps.
 
 ### Generate and package synthetic callers locally
 
 **Ajustes → Voz del juego** keeps Hombre as the default and enables Mujer, Niña, and Niño once every clip in the respective pack is available. Every voice uses Hombre's existing intro. A failed card call plays Hombre's recording of that card.
+
+The current Mujer, Niña, and Niño packs use VoxCPM2. Each pack includes the approved preview and 54 card calls generated from the corresponding synthetic reference WAV using VoxCPM2's local Python runtime. The pack's `provenance.json` records the checkpoint, reference hash, and generation settings. [VoxCPM2 documentation](https://github.com/OpenBMB/VoxCPM)
+
+#### Qwen3-TTS workflow
 
 Use Python 3.12, `qwen-tts` 0.1.1, a CUDA-enabled PyTorch runtime, and FFmpeg. The generator takes local checkpoint directories and runs with Hugging Face offline mode. The review samples used VoiceDesign revision `5ecdb67327fd37bb2e042aab12ff7391903235d3` with PyTorch 2.15.0, bfloat16, SDPA, and an RTX 4080. Generation records the exact settings, seed, and WAV hash for each synthetic reference. [Qwen3-TTS inference documentation](https://github.com/QwenLM/Qwen3-TTS/blob/main/README.md)
 

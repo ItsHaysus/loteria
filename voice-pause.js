@@ -1,6 +1,7 @@
 (() => {
   'use strict';
 
+  const PWA_MICROPHONE_KEY = 'loteria-pwa-microphone';
   const SPANISH_LANGUAGES = ['es-MX', 'es-ES', 'es'];
   const MAX_ATTEMPTS = 2;
   const RETRY_DELAY_MS = 200;
@@ -59,16 +60,90 @@
     };
   }
 
+  function pwaRecognition() {
+    let context;
+    let runtime;
+    let release;
+    const load = () => runtime ??= import('./pwa-voice/session.mjs?v=3').catch(error => {
+      runtime = null;
+      throw error;
+    });
+
+    return class {
+      static async available() {
+        return (await load()).availability();
+      }
+
+      static async install() {
+        return (await load()).prepare();
+      }
+
+      static primeAudio() {
+        context ??= new window.AudioContext();
+        void context.resume().catch(() => {});
+      }
+
+      static async authorize() {
+        const module = await load();
+        await module.activate(context);
+        release = module.releaseMicrophone;
+        return true;
+      }
+
+      static releaseMicrophone() {
+        release?.();
+      }
+
+      async start() {
+        const { signal } = this.cancel = new AbortController();
+        try {
+          await (await load()).listen({
+            signal,
+            onStart: () => this.onstart(),
+            onCommand: () => {
+              const result = [{ transcript: 'buenas' }];
+              result.isFinal = true;
+              this.onresult({ results: [result], resultIndex: 0 });
+            },
+            onError: error => this.onerror({ error }),
+          });
+        } catch (error) {
+          if (!signal.aborted) {
+            this.onerror({ error: error.name === 'NotAllowedError' ? 'not-allowed' : 'audio-capture' });
+          }
+        }
+      }
+
+      abort() {
+        this.cancel?.abort();
+      }
+    };
+  }
+
   function create({ onPause, onStatus }) {
     const capacitor = window.Capacitor;
     const plugin = capacitor?.getPlatform?.() === 'ios' && capacitor.Plugins?.VoicePause;
-    const Recognition = plugin ? nativeRecognition(plugin) : [window.SpeechRecognition, window.webkitSpeechRecognition].find(
+    const pwa = !capacitor?.isNativePlatform?.() && !plugin
+      && (window.navigator?.standalone || window.matchMedia?.('(display-mode: standalone)').matches)
+      && window.isSecureContext && window.caches && window.AudioWorkletNode
+      && window.AudioContext && window.Worker && window.WebAssembly
+      && window.navigator?.mediaDevices?.getUserMedia;
+    const Recognition = plugin ? nativeRecognition(plugin) : pwa ? pwaRecognition() : [window.SpeechRecognition, window.webkitSpeechRecognition].find(
       candidate => candidate && typeof candidate.available === 'function'
         && 'processLocally' in candidate.prototype,
     );
     let language;
     let downloadable;
     let enabled = false;
+    let preferred = false;
+    if (pwa) {
+      try {
+        preferred = window.localStorage.getItem(PWA_MICROPHONE_KEY) === 'on';
+      } catch {
+        // Settings still work for the current session without storage.
+      }
+    }
+    let restorePending = preferred;
     let listeningAllowed = false;
     let preparing = false;
     let attempts = 0;
@@ -76,7 +151,7 @@
     let timeout;
 
     function report(state) {
-      onStatus({ state, enabled, canPrepare: Boolean(downloadable && !preparing) });
+      onStatus({ state, enabled, selected: enabled || preferred, canPrepare: Boolean(downloadable && !preparing) });
     }
 
     function stop() {
@@ -93,6 +168,7 @@
     function disable(state) {
       enabled = false;
       stop();
+      Recognition.releaseMicrophone?.();
       report(state);
     }
 
@@ -122,7 +198,7 @@
         session.onstart = () => {
           if (recognition !== session) return;
           clearTimeout(timeout);
-          timeout = setTimeout(() => retry('idle'), LISTEN_TIMEOUT_MS);
+          if (!pwa) timeout = setTimeout(() => retry('idle'), LISTEN_TIMEOUT_MS);
           report('listening');
         };
         session.onresult = event => {
@@ -143,39 +219,64 @@
           else if (error === 'language-not-supported') disable('unavailable');
           else disable('error');
         };
-        timeout = setTimeout(() => retry('timeout'), plugin ? 10000 : START_TIMEOUT_MS);
+        timeout = setTimeout(() => retry('timeout'), (plugin || pwa) ? 10000 : START_TIMEOUT_MS);
         session.start();
       } catch {
         retry('timeout');
       }
     }
 
-    function setListening(allowed) {
-      if (listeningAllowed === allowed) return;
-      listeningAllowed = allowed;
-      attempts = 0;
-      if (allowed) listen();
-      else {
-        stop();
-        if (enabled) report('waiting');
+    function setListening(allowed, holdMicrophone = false) {
+      if (listeningAllowed !== allowed) {
+        listeningAllowed = allowed;
+        attempts = 0;
+        if (allowed) listen();
+        else {
+          stop();
+          if (enabled) report('waiting');
+        }
       }
+      if (!allowed && !holdMicrophone) Recognition?.releaseMicrophone?.();
     }
 
     const localOptions = lang => ({ langs: [lang], processLocally: true });
 
+    function savePreference(value) {
+      if (!pwa) return;
+      preferred = value;
+      restorePending = false;
+      try {
+        if (value) window.localStorage.setItem(PWA_MICROPHONE_KEY, 'on');
+        else window.localStorage.removeItem(PWA_MICROPHONE_KEY);
+      } catch {
+        // Settings still work for the current session without storage.
+      }
+    }
+
     async function toggle() {
       if (!Recognition || preparing) return;
-      if (enabled) {
+      if (enabled || preferred) {
+        savePreference(false);
         disable('off');
-        return;
+      } else {
+        await enable();
       }
+    }
 
+    function restore() {
+      if (!restorePending || enabled || preparing) return;
+      restorePending = false;
+      void enable();
+    }
+
+    async function enable() {
       preparing = true;
       language = null;
       downloadable = null;
       report('checking');
       try {
-        for (const lang of SPANISH_LANGUAGES) {
+        Recognition.primeAudio?.();
+        for (const lang of pwa ? ['es'] : SPANISH_LANGUAGES) {
           const status = await Recognition.available(localOptions(lang));
           if (status === 'available') {
             language = lang;
@@ -185,7 +286,7 @@
             downloadable = lang;
           }
         }
-        if (language && plugin && !(await Recognition.authorize())) {
+        if (language && (plugin || pwa) && !(await Recognition.authorize())) {
           report('blocked');
           return;
         }
@@ -202,6 +303,7 @@
       }
       downloadable = null;
       enabled = true;
+      savePreference(true);
       attempts = 0;
       report('waiting');
       listen();
@@ -223,8 +325,8 @@
       report(ready ? 'ready' : 'prepareFailed');
     }
 
-    report(Recognition ? 'off' : 'unsupported');
-    return { setListening, toggle, prepare, native: Boolean(plugin), get enabled() { return enabled; } };
+    report(Recognition ? (preferred ? 'restore' : 'off') : 'unsupported');
+    return { setListening, toggle, prepare, restore, native: Boolean(plugin), keyword: Boolean(pwa), get enabled() { return enabled; } };
   }
 
   window.LoteriaVoicePause = { create };

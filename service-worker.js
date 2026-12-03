@@ -8,11 +8,12 @@ const pendingAssets = new Map();
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=1.5.9',
-  './script.js?v=1.5.11',
+  './styles.css?v=1.5.17',
+  './script.js?v=1.5.14',
   './ai-clue.js?v=1.4.4',
-  './voice-pause.js?v=1.5.8',
+  './voice-pause.js?v=1.5.14',
   './audio/callers.json',
+  './pwa-voice/session.mjs?v=3',
   './manifest.webmanifest',
   './icons/loteria-icon.svg',
   './icons/icon-192.png',
@@ -41,13 +42,19 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
 
+  if (url.pathname.includes('/pwa-voice/') && !url.pathname.endsWith('/session.mjs')) {
+    event.respondWith(caches.open('loteria-pwa-voice-v1').then(async cache =>
+      await cache.match(event.request) || fetch(event.request)));
+    return;
+  }
+
   if (url.pathname.includes('/Cards/')) {
     const getResponse = url.pathname.endsWith('.json') ? networkFirst : cacheAsset;
     event.respondWith(getResponse(event.request));
     return;
   }
 
-  // Recorded calls are immutable assets; cache them after the first warm-up request.
+  // Cache recorded calls for the lifetime of this app version.
   if (url.pathname.includes('/audio/')) {
     const getResponse = url.pathname.endsWith('.json') ? networkFirst : serveAudio;
     event.respondWith(getResponse(event.request));
@@ -105,7 +112,8 @@ async function cacheAsset(request) {
 
 async function serveAudio(request) {
   const range = request.headers.get('Range');
-  const fullRequest = range ? new Request(request.url) : request;
+  // Revalidate the HTTP cache on a miss in the current app cache.
+  const fullRequest = new Request(range ? request.url : request, { cache: 'no-cache' });
   const response = await cacheAsset(fullRequest);
 
   const bounds = /^bytes=(\d*)-(\d*)$/i.exec(range || '');

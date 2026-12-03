@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 
 const destination = process.argv[2];
+const gameplay = process.argv.includes('--gameplay');
 if (!destination) {
   throw new Error('Usage: node scripts/build-pwa-keyword-test.mjs <output-directory>');
 }
@@ -38,11 +39,13 @@ await Promise.all([
   writeFile(join(destination, 'model.data'), Buffer.concat(parts)),
   writeFile(join(destination, 'model.json'), JSON.stringify({ files, remote_package_size: offset })),
   copyFile(require.resolve('@sherpaw/kws/module.wasm'), join(destination, 'prebuilt', 'kws.wasm')),
-  copyFile(new URL('index.html', testDir), join(destination, 'index.html')),
+  ...(gameplay ? [] : [copyFile(new URL('index.html', testDir), join(destination, 'index.html'))]),
   copyFile(new URL('capture.js', testDir), join(destination, 'capture.js')),
   build({
     entryPoints: {
-      test: fileURLToPath(new URL('test.mjs', testDir)),
+      ...(gameplay
+        ? { engine: require.resolve('@sherpaw/kws') }
+        : { test: fileURLToPath(new URL('test.mjs', testDir)) }),
       'detector-worker': require.resolve('@sherpaw/kws/worker'),
     },
     outdir: destination,
@@ -53,4 +56,4 @@ await Promise.all([
   }),
 ]);
 
-console.log(`Browser keyword test built in ${destination}`);
+console.log(`Browser keyword assets built in ${destination}`);

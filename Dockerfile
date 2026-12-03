@@ -9,3 +9,4 @@ COPY Cards/ /usr/share/nginx/html/Cards/
 COPY audio/ /usr/share/nginx/html/audio/
 COPY Background/ /usr/share/nginx/html/Background/
 COPY icons/ /usr/share/nginx/html/icons/
+COPY pwa-voice/ /usr/share/nginx/html/pwa-voice/
