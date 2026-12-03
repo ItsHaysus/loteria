@@ -382,15 +382,26 @@ async function verifyDeckArtwork(context) {
 
   await bidi('browsingContext.navigate', { context, url: appUrl, wait: 'complete' });
   await waitFor("!btnStart.disabled && deckSelect.value === 'narda-ai'", 'The Narda artwork preference did not persist');
+  await execute(`
+    deckSelect.value = 'classic-animation';
+    deckSelect.dispatchEvent(new Event('change'));
+    btnStart.click();
+    dealOne();
+  `);
+  await waitFor(`cardContent.querySelector('img')?.naturalWidth > 0
+    && new URL(cardContent.querySelector('img').src).pathname.includes('/Cards/classic-animation/')`,
+    'The animated Classic artwork did not load');
   const cached = await execute(`
     return preloadDeck().then(async () => {
-      const artwork = ['classic', 'accessible', 'narda-ai'];
+      const artwork = ['classic', 'accessible', 'narda-ai', 'classic-animation'];
       const responses = await Promise.all(fullDeck.flatMap(card => artwork.map(style => getCardArtUrl(card, style)))
         .map(url => caches.match(url)));
       return responses.every(response => response?.ok);
     });
   `);
-  if (!cached) throw new Error('The service worker did not cache all three artwork sets');
+  if (!cached) throw new Error('The service worker did not cache all four artwork sets');
+  await bidi('browsingContext.navigate', { context, url: appUrl, wait: 'complete' });
+  await waitFor("!btnStart.disabled && deckSelect.value === 'classic-animation'", 'The animated artwork preference did not persist');
   await execute("localStorage.removeItem('loteria-deck-art')");
   console.log('Artwork selection, fallback, and offline asset cache passed');
 }

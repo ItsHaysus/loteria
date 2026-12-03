@@ -13,7 +13,7 @@
 
 Generate images on the CachyOS PC at `192.168.1.123`. From another machine, use `ssh 192.168.1.123` with an account authorized to access the checkout, GPU, and private model files. Use the local shell when already on that PC. Work from `/home/jesus/Documents/repos/loteria` and use `nvidia-smi` to check GPU availability.
 
-Use ComfyUI headlessly for images. The installed Z-Image Turbo weights, Qwen text encoder, and VAE are in `/home/jesus/ComfyUI-Shared/models`. For artwork matching **Estilo Narda (IA)**, load the private rank-8 Lotería LoRA and include `nardaspicstyle` in the prompt. Keep the LoRA and training data on this PC for Lotería use. Use Ollama on this PC for other model-generated assets.
+Use ComfyUI headlessly for images. The installed Z-Image Turbo weights, Qwen text encoder, and VAE are in `/home/jesus/ComfyUI-Shared/models`. For artwork matching **Dibujado a mano (AI)**, load the private rank-8 Lotería LoRA and include `nardaspicstyle` in the prompt. Keep the LoRA and training data on this PC for Lotería use. Use Ollama on this PC for other model-generated assets.
 
 ### Generate Narda-style artwork from the CLI
 

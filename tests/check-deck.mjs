@@ -6,7 +6,7 @@ if (!Array.isArray(deck) || deck.length === 0 || new Set(deck).size !== deck.len
 }
 
 const assets = ['audio/start.mp3'];
-const artworkDirectories = ['Cards', 'Cards/accessible', 'Cards/narda-ai'];
+const artworkDirectories = ['Cards', 'Cards/accessible', 'Cards/narda-ai', 'Cards/classic-animation'];
 const cardClips = [];
 for (const file of deck) {
   if (typeof file !== 'string' || !/^[^/\\]+\.webp$/.test(file)) {
