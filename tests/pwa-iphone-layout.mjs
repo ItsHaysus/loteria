@@ -15,6 +15,11 @@ const devices = [
   { name: 'iphone-18-pro-landscape', width: 874, height: 402, dpr: 3, safeTop: 0, safeBottom: 21, safeLeft: 62, safeRight: 62 },
   { name: 'iphone-18-pro-max-landscape', width: 956, height: 440, dpr: 3, safeTop: 0, safeBottom: 21, safeLeft: 62, safeRight: 62 },
   { name: 'iphone-duo-inner-landscape', width: 890, height: 626, dpr: 3, safeTop: 24, safeBottom: 21 },
+  { name: 'ipad-mini-portrait', width: 744, height: 1133, dpr: 2, safeTop: 24, safeBottom: 20 },
+  { name: 'ipad-air-portrait', width: 820, height: 1180, dpr: 2, safeTop: 24, safeBottom: 20 },
+  { name: 'ipad-air-landscape', width: 1180, height: 820, dpr: 2, safeTop: 24, safeBottom: 20 },
+  { name: 'ipad-pro-landscape', width: 1366, height: 1024, dpr: 2, safeTop: 24, safeBottom: 20 },
+  { name: 'ipad-split-view', width: 507, height: 900, dpr: 2, safeTop: 24, safeBottom: 20 },
 ];
 
 async function request(path, init = {}) {
@@ -182,8 +187,8 @@ async function verifyCallerPlayback() {
     dealOne();
     window.lastCard = document.querySelector('#current-card img');
   `);
-  await waitFor("document.getElementById('game-status').textContent === 'Mazo terminado'",
-    'The completed round did not show its status');
+  await waitFor("gameStatus.textContent === 'Mazo terminado' && btnStart.textContent === 'Nueva partida'",
+    'The completed round did not show its status and next-round action');
   if (!await execute("return lastCard && lastCard === document.querySelector('#current-card img')")) {
     throw new Error('Finishing the deck replaced the last card');
   }
@@ -232,9 +237,10 @@ async function verifySettings(context) {
 
   const idleSettings = await execute(`
     btnSettings.click();
+    const themeSelect = document.getElementById('theme-select');
     themeSelect.value = 'dark';
     themeSelect.dispatchEvent(new Event('change'));
-    return !started && gameMain.hidden && gameHeader.hidden && !settingsScreen.hidden
+    return !started && gameScreen.hidden && !settingsScreen.hidden
       && document.activeElement === settingsHeading && themeSelect.labels[0].textContent === 'Tema de color'
       && document.documentElement.scrollWidth === innerWidth;
   `);
@@ -248,8 +254,16 @@ async function verifySettings(context) {
   await waitFor('settingsScreen.hidden && document.activeElement === btnSettings && !started',
     'Returning from Settings started a round or lost focus');
   await bidi('browsingContext.navigate', { context, url, wait: 'complete' });
-  await waitFor(`!btnStart.disabled && themeSelect.value === 'dark' && document.documentElement.dataset.theme === 'dark'
+  await waitFor(`!btnStart.disabled && document.getElementById('theme-select').value === 'dark' && document.documentElement.dataset.theme === 'dark'
     && cardMetadataByFile.size === 54`, 'The theme did not persist');
+
+  await execute("document.getElementById('btn-support').click()");
+  if (!await execute("return !settingsScreen.hidden && document.activeElement.id === 'support-heading'")) {
+    throw new Error('The support shortcut did not open the Ko-fi settings');
+  }
+  await execute('btnCloseSettings.click()');
+  await waitFor("settingsScreen.hidden && document.activeElement.id === 'btn-support'",
+    'Returning from Ko-fi settings lost focus');
 
   const manualControls = await execute(`
     announce = () => {};
@@ -560,7 +574,7 @@ try {
         const value = element.getBoundingClientRect();
         return { x: value.x, y: value.y, width: value.width, height: value.height, bottom: value.bottom, right: value.right };
       };
-    const buttons = [...document.querySelectorAll('.controls .btn, #btn-settings')].filter(visible);
+      const buttons = [...document.querySelectorAll('.controls .btn, #btn-settings, #btn-support')].filter(visible);
       const image = document.querySelector('#current-card img');
       return {
         viewport: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio },
@@ -587,11 +601,12 @@ try {
     const bounds = metrics.currentCard.bottom > device.height + 0.5 || metrics.dealt.bottom > device.height + 0.5;
     const landscape = device.width > device.height;
     const compactLandscape = landscape && device.height <= 520;
+    const sideBySide = (landscape && device.width >= 540) || (device.width >= 720 && device.height >= 610);
     const cardFits = metrics.cardImage &&
       metrics.cardImage.y >= metrics.currentCard.y &&
       metrics.cardImage.bottom <= metrics.currentCard.bottom + 0.5;
     const controlsFit = metrics.controls.bottom <= device.height + 0.5 &&
-      (landscape ? metrics.controls.x >= metrics.currentCard.right : metrics.controls.y >= metrics.dealt.bottom);
+      (sideBySide ? metrics.controls.x >= metrics.currentCard.right : metrics.controls.y >= metrics.dealt.bottom);
     const pass = !overflow && !bounds && controlsFit && cardFits &&
       metrics.theme === device.theme && metrics.smallTargets.length === 0 &&
       !metrics.aiVisible && metrics.imageLoaded && metrics.remaining.includes('52') &&

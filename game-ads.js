@@ -22,7 +22,7 @@
   function syncBanner() {
     const eligible = configured && bannerSpace.matches && !supporter;
     const showBanner = eligible && playing && navigator.onLine && document.visibilityState === 'visible';
-    document.body.classList.toggle('ads-banner-enabled', eligible && sdkLoaded);
+    document.body.classList.toggle('ads-banner-enabled', eligible);
     banner.hidden = !(sdkLoaded && showBanner);
     if (!showBanner) return;
     if (!sdkLoaded) {
@@ -34,7 +34,7 @@
     bannerUnit = document.createElement('ins');
     bannerUnit.className = 'adsbygoogle';
     Object.assign(bannerUnit.dataset, { adClient, adSlot, adFormat: 'rectangle' });
-    banner.append(bannerUnit);
+    banner.prepend(bannerUnit);
     try {
       window.adsbygoogle.push({});
     } catch (error) {
@@ -83,6 +83,7 @@
   window.addEventListener('offline', syncBanner);
   document.addEventListener('visibilitychange', syncBanner);
   document.getElementById('support-settings').hidden = false;
+  document.getElementById('btn-support').hidden = false;
   syncSupporter();
 
   window.LoteriaAds = {

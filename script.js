@@ -22,35 +22,8 @@ const ASSET_PRELOAD_CONCURRENCY = 4;
 const UPCOMING_CARD_COUNT = 3;
 const INTRO_CALL = 'Corre y se va con';
 
-const THEME_STORAGE_KEY = 'loteria-theme';
 const DECK_STORAGE_KEY = 'loteria-deck-art';
 const CALLER_STORAGE_KEY = 'loteria-caller';
-const colorPreference = window.matchMedia('(prefers-color-scheme: dark)');
-const themeSelect = document.getElementById('theme-select');
-const themeColor = document.querySelector('meta[name="theme-color"]');
-
-function applyTheme(){
-  const dark = themeSelect.value === 'dark' || (themeSelect.value === 'system' && colorPreference.matches);
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  themeColor.content = dark ? '#112a21' : '#f7edda';
-}
-
-try {
-  const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
-  if (savedTheme === 'light' || savedTheme === 'dark') themeSelect.value = savedTheme;
-} catch (error) {
-  console.warn('Could not load theme preference:', error);
-}
-themeSelect.addEventListener('change', () => {
-  applyTheme();
-  try {
-    localStorage.setItem(THEME_STORAGE_KEY, themeSelect.value);
-  } catch (error) {
-    console.warn('Could not save theme preference:', error);
-  }
-});
-colorPreference.addEventListener('change', applyTheme);
-applyTheme();
 
 // UI elements
 const btnStart   = document.getElementById('btn-start');
@@ -59,25 +32,27 @@ const btnFaster  = document.getElementById('btn-faster');
 const btnSlower  = document.getElementById('btn-slower');
 const btnAi      = document.getElementById('btn-ai');
 const btnSettings = document.getElementById('btn-settings');
+const btnSupport = document.getElementById('btn-support');
 const btnCloseSettings = document.getElementById('btn-close-settings');
 const settingsScreen = document.getElementById('settings-screen');
 const settingsHeading = document.getElementById('settings-heading');
+const supportHeading = document.getElementById('support-heading');
 const deckSelect = document.getElementById('deck-select');
 const callerSelect = document.getElementById('caller-select');
 const btnCallerPreview = document.getElementById('btn-caller-preview');
 const callerStatus = document.getElementById('caller-status');
 let loadingCallerPacks = false;
-const gameHeader = document.getElementById('game-header');
+const gameScreen = document.getElementById('game-screen');
 const gameMain = document.getElementById('game-main');
 const gameAds = window.LoteriaAds;
 const TEXT = {
-  start: 'Iniciar', pause: 'Pausar', resume: 'Continuar',
+  start: 'Iniciar', pause: 'Pausar', resume: 'Continuar', playAgain: 'Nueva partida',
   paused: 'Pausado', finished: 'Mazo terminado',
   boardCheck: 'Partida pausada para revisar el cartón.',
   aiOn: 'Pistas de IA: activadas', aiOff: 'Pistas de IA: desactivadas',
   aiSource: 'Pista de IA', fallbackSource: 'Pista incluida',
   speed: '{seconds} s / carta', remaining: 'Restantes: {count}',
-  cardsPlaceholder: 'Las cartas aparecerán aquí', startPlaceholder: 'Presiona Iniciar para comenzar',
+  cardsPlaceholder: 'Preparando la partida…', startPlaceholder: 'La baraja está lista',
   loading: 'Cargando el mazo...',
   deckError: 'Error al cargar la lista de cartas.', noCards: 'No se encontraron cartas.',
 };
@@ -94,6 +69,7 @@ const cardContent    = document.getElementById('card-content');
 const clueContent    = document.getElementById('clue-content');
 const gameStatus     = document.getElementById('game-status');
 const dealtStrip     = document.getElementById('dealt-strip');
+const deckPreview    = document.getElementById('deck-preview');
 
 // State
 let fullDeck = [];     // array of image URLs
@@ -114,6 +90,7 @@ let cardMetadataByFile = new Map();
 let aiCluesEnabled = false;
 let pendingClue = null;
 let closingSettings = false;
+let settingsOpener = btnSettings;
 
 const microphoneControls = document.getElementById('microphone-controls');
 const microphoneStatus = document.getElementById('microphone-status');
@@ -250,7 +227,16 @@ function renderDeckArtwork(){
 }
 
 function showPlaceholder(key, values = {}){
-  cardContent.innerHTML = `<div class="placeholder">${t(key, values)}</div>`;
+  if (key === 'startPlaceholder' || key === 'cardsPlaceholder') {
+    const preview = deckPreview.content.cloneNode(true);
+    preview.querySelector('.placeholder').textContent = t(key, values);
+    cardContent.replaceChildren(preview);
+    return;
+  }
+  const placeholder = document.createElement('div');
+  placeholder.className = 'placeholder';
+  placeholder.textContent = t(key, values);
+  cardContent.replaceChildren(placeholder);
 }
 
 function showClue(clue, source){
@@ -735,10 +721,13 @@ function trackAnalytics(name, parameters){
 }
 
 function updatePlayButton(){
-  const label = started ? (paused ? 'resume' : 'pause') : 'start';
+  const finished = !started && dealt.length > 0;
+  const label = started ? (paused ? 'resume' : 'pause') : (finished ? 'playAgain' : 'start');
   btnStart.textContent = t(label);
-  const status = paused ? t(pauseReason) : !started && dealt.length > 0 ? t('finished') : '';
+  btnRestart.hidden = !started;
+  const status = paused ? t(pauseReason) : finished ? t('finished') : '';
   if (gameStatus.textContent !== status) gameStatus.textContent = status;
+  gameMain.classList.toggle('round-finished', finished);
   syncGameAds();
 }
 
@@ -850,12 +839,16 @@ function syncSettingsScreen(){
 
   if (open) setPaused(true);
   else if (previewingCaller) stopCaller();
-  gameHeader.hidden = open;
-  gameMain.hidden = open;
+  gameScreen.hidden = open;
   settingsScreen.hidden = !open;
   syncGameAds();
-  if (open) settingsHeading.focus();
-  else btnSettings.focus();
+  if (open) {
+    const showSupport = history.state?.loteriaSupport === true && supportHeading && btnSupport && !btnSupport.hidden;
+    settingsOpener = showSupport ? btnSupport : btnSettings;
+    (showSupport ? supportHeading : settingsHeading).focus();
+  } else {
+    settingsOpener.focus();
+  }
 }
 
 function closeSettings(){
@@ -864,10 +857,13 @@ function closeSettings(){
   history.back();
 }
 
-btnSettings.addEventListener('click', () => {
-  history.pushState({ ...history.state, loteriaSettings: true }, '');
+function openSettings(showSupport = false){
+  history.pushState({ ...history.state, loteriaSettings: true, loteriaSupport: showSupport }, '');
   syncSettingsScreen();
-});
+}
+
+btnSettings.addEventListener('click', () => openSettings());
+btnSupport?.addEventListener('click', () => openSettings(true));
 btnCloseSettings.addEventListener('click', closeSettings);
 window.addEventListener('popstate', syncSettingsScreen);
 syncSettingsScreen();

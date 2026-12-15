@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#f7edda" />
+  <meta name="theme-color" content="#f5f0e6" />
   <meta name="color-scheme" content="light dark" />
-  <meta name="pwa-version" content="1.5.24" />
+  <meta name="pwa-version" content="1.5.25" />
   <meta name="google-adsense-account" content="ca-pub-1882589855316653" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -28,28 +28,46 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icons/loteria-icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
-  <script>
-    // Resolve the theme before the stylesheet paints.
+  <script id="appearance">
     (() => {
-      let preference;
+      const storageKey = 'loteria-theme';
+      const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+      const themeColor = document.querySelector('meta[name="theme-color"]');
+      let preference = 'system';
       try {
-        preference = localStorage.getItem('loteria-theme');
+        const saved = localStorage.getItem(storageKey);
+        if (saved === 'light' || saved === 'dark') preference = saved;
       } catch {}
-      document.documentElement.dataset.theme = preference === 'dark' || preference === 'light'
-        ? preference
-        : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+
+      const applyTheme = () => {
+        const dark = preference === 'dark' || (preference === 'system' && systemTheme.matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        themeColor.content = dark ? '#141e19' : '#f5f0e6';
+      };
+      applyTheme();
+      systemTheme.addEventListener('change', applyTheme);
+
+      document.addEventListener('DOMContentLoaded', () => {
+        const select = document.getElementById('theme-select');
+        select.value = preference;
+        select.addEventListener('change', () => {
+          preference = select.value;
+          applyTheme();
+          try {
+            localStorage.setItem(storageKey, preference);
+          } catch {}
+        });
+      });
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=1.5.20" />
+  <link rel="stylesheet" href="styles.css?v=1.5.25" />
 </head>
 <body>
-  <section id="site-intro" class="site-intro" aria-labelledby="site-intro-heading">
-    <h1 id="site-intro-heading">Juega Lotería Mexicana Online Gratis</h1>
-    <p>Disfruta el clásico juego de lotería mexicana en tu navegador. Elige un diseño de cartas y una voz, juega a tu ritmo y continúa sin conexión después de cargar los recursos.</p>
-  </section>
-
   <main id="install-guide" class="install-guide" aria-labelledby="install-heading">
-    <h1 id="install-heading">Instala Lotería</h1>
+    <div class="brand">
+      <img src="icons/icon-192.png" alt="" width="40" height="40" />
+      <h1 id="install-heading">Instala Lotería</h1>
+    </div>
     <p>En iPhone o iPad, abre este enlace en Safari y sigue estos pasos.</p>
     <ol>
       <li>Toca <strong>Compartir</strong>. Según tu configuración de Safari, puede estar en el menú de página.</li>
@@ -62,100 +80,144 @@
     <p><a href="https://support.apple.com/es-mx/guide/iphone/iphea86e5236/ios">Consulta las instrucciones de Apple</a></p>
   </main>
 
-  <header id="game-header" class="topbar" hidden>
-    <h1>Lotería</h1>
-    <button id="btn-settings" class="btn" type="button">Ajustes</button>
-    <span id="remaining-label" aria-live="polite">Restantes: —</span>
-  </header>
+  <div id="game-screen" class="game-screen" hidden>
+    <header id="game-header" class="topbar">
+      <div class="brand">
+        <img src="icons/icon-192.png" alt="" width="40" height="40" />
+        <h1>Lotería</h1>
+      </div>
+      <nav class="topbar-actions" aria-label="Opciones del juego">
+        <button id="btn-support" class="btn btn-support" type="button" aria-label="Apoyar en Ko-fi" hidden>Apoyar</button>
+        <button id="btn-settings" class="btn" type="button">Ajustes</button>
+      </nav>
+    </header>
 
-  <main id="game-main" class="main" hidden>
-    <div id="current-card" class="current-card">
-      <div>
-        <div id="game-status" class="game-status" role="status"></div>
-        <div id="game-microphone-status" class="game-status" hidden></div>
-      </div>
-      <div id="card-content" class="card-content" aria-live="polite">
-        <div class="placeholder">Las cartas aparecerán aquí</div>
-      </div>
-      <div id="clue-content" class="card-content" aria-live="polite" hidden></div>
+    <div class="play-layout">
+      <main id="game-main" class="main">
+        <div id="current-card" class="current-card">
+          <div class="round-indicators">
+            <div id="game-status" class="game-status" role="status"></div>
+            <div id="game-microphone-status" class="game-status" hidden></div>
+          </div>
+          <div id="card-content" class="card-content" aria-live="polite">
+            <div class="placeholder">Cargando el mazo…</div>
+          </div>
+          <div id="clue-content" class="card-content" aria-live="polite" hidden></div>
+        </div>
+
+        <section class="dealt-section" aria-labelledby="dealt-heading">
+          <div class="dealt-header">
+            <h2 id="dealt-heading">Repartidas</h2>
+            <span id="remaining-label" aria-live="polite">Restantes: —</span>
+          </div>
+          <div id="dealt-strip" class="dealt-strip" aria-live="polite"></div>
+        </section>
+
+        <div class="controls" role="group" aria-label="Controles de la partida">
+          <div class="round-actions">
+            <button id="btn-start" class="btn btn-primary" title="Iniciar, pausar o continuar (Espacio)" disabled>Iniciar</button>
+            <button id="btn-restart" class="btn" title="Reiniciar el juego (R)" disabled hidden>Reiniciar</button>
+          </div>
+          <div class="speed-controls" role="group" aria-label="Velocidad">
+            <button id="btn-faster" class="btn" aria-label="Más rápido, un segundo menos" title="Más rápido (&lt; o coma)">−</button>
+            <span id="speed-label" aria-live="polite">5 s / carta</span>
+            <button id="btn-slower" class="btn" aria-label="Más lento, un segundo más" title="Más lento (&gt; o punto)">+</button>
+          </div>
+          <button id="btn-ai" class="btn" aria-pressed="false" title="Activar pistas opcionales de IA" hidden>Pistas de IA: desactivadas</button>
+        </div>
+      </main>
+      <aside id="game-ad-banner" class="game-ad-banner" aria-label="Publicidad"
+        data-ad-host="itshaysus.github.io" data-ad-slot="8820504072" hidden>
+        <p class="ad-label" aria-hidden="true">Publicidad</p>
+      </aside>
     </div>
+    <span id="pwa-version" class="version-watermark" aria-label="Versión de la PWA" hidden></span>
+  </div>
 
-    <section class="dealt-section" aria-labelledby="dealt-heading">
-      <h2 id="dealt-heading">Repartidas</h2>
-      <div id="dealt-strip" class="dealt-strip" aria-live="polite"></div>
-    </section>
-
-    <div class="controls" role="group" aria-label="Controles de la partida">
-      <button id="btn-start" class="btn btn-primary" title="Iniciar, pausar o continuar (Espacio)" disabled>Iniciar</button>
-      <button id="btn-restart" class="btn btn-restart" title="Reiniciar el juego (R)" disabled>Reiniciar</button>
-      <div class="speed-controls" role="group" aria-label="Velocidad">
-        <button id="btn-faster" class="btn" aria-label="Más rápido, un segundo menos" title="Más rápido (&lt; o coma)">−</button>
-        <span id="speed-label" aria-live="polite">5 s / carta</span>
-        <button id="btn-slower" class="btn" aria-label="Más lento, un segundo más" title="Más lento (&gt; o punto)">+</button>
+  <template id="deck-preview">
+    <div class="deck-preview">
+      <div class="deck-preview-cards" aria-hidden="true">
+        <img src="Cards/La%20Luna.webp" alt="" />
+        <img src="Cards/El%20Sol.webp" alt="" />
+        <img src="Cards/El%20Gallo.webp" alt="" />
       </div>
-      <button id="btn-ai" class="btn" aria-pressed="false" title="Activar pistas opcionales de IA" hidden>Pistas de IA: desactivadas</button>
+      <p class="placeholder"></p>
     </div>
-  </main>
-  <aside id="game-ad-banner" class="game-ad-banner" aria-label="Publicidad"
-    data-ad-host="itshaysus.github.io" data-ad-slot="8820504072" hidden></aside>
+  </template>
 
   <main id="settings-screen" class="settings-screen" aria-labelledby="settings-heading" hidden>
-    <h1 id="settings-heading" tabindex="-1">Ajustes</h1>
-    <button id="btn-close-settings" class="btn" type="button">Volver al juego</button>
+    <header class="settings-toolbar">
+      <h1 id="settings-heading" tabindex="-1">Ajustes</h1>
+      <button id="btn-close-settings" class="btn" type="button">Volver al juego</button>
+    </header>
 
-    <section id="support-settings" class="settings-section" aria-labelledby="support-heading" hidden>
-      <h2 id="support-heading">Apoya a Lotería</h2>
-      <p>Con un aporte único en Ko-fi puedes jugar sin anuncios en este navegador.</p>
-      <div class="support-controls">
-        <a class="btn" href="https://ko-fi.com/itshaysus" target="_blank" rel="noopener noreferrer">Invítame un café en Ko-fi</a>
-        <button id="btn-supporter" class="btn" type="button">Ya aporté, desactivar anuncios</button>
-      </div>
-      <p id="support-status" role="status" tabindex="-1"></p>
-    </section>
+    <div class="settings-grid">
+      <section id="support-settings" class="settings-panel support-panel" aria-labelledby="support-heading" hidden>
+        <div class="support-copy">
+          <h2 id="support-heading" tabindex="-1">Apoya a Lotería</h2>
+          <p>Con un aporte único en Ko-fi puedes jugar sin anuncios en este navegador.</p>
+          <p id="support-status" role="status" tabindex="-1"></p>
+        </div>
+        <div class="support-controls">
+          <a class="btn btn-primary" href="https://ko-fi.com/itshaysus" target="_blank" rel="noopener noreferrer">Invítame un café en Ko-fi</a>
+          <button id="btn-supporter" class="btn" type="button">Ya aporté, desactivar anuncios</button>
+        </div>
+      </section>
 
-    <section class="settings-section" aria-labelledby="theme-heading">
-      <h2 id="theme-heading"><label for="theme-select">Tema de color</label></h2>
-      <select id="theme-select" class="btn">
-        <option value="system">Del dispositivo</option>
-        <option value="light">Claro</option>
-        <option value="dark">Oscuro</option>
-      </select>
-    </section>
-    <section class="settings-section" aria-labelledby="deck-heading">
-      <h2 id="deck-heading"><label for="deck-select">Arte de las cartas</label></h2>
-      <select id="deck-select" class="btn">
-        <option value="classic">Clásico</option>
-        <option value="accessible">Accesible</option>
-        <option value="dibujado-a-mano">Dibujado a Mano</option>
-        <option value="narda-ai">Dibujado a mano (AI)</option>
-        <option value="classic-animation">Clásico animado (IA)</option>
-      </select>
-    </section>
-    <section class="settings-section" aria-labelledby="caller-heading">
-      <h2 id="caller-heading"><label for="caller-select">Voz del juego</label></h2>
-      <div class="caller-controls">
-        <select id="caller-select" class="btn" aria-describedby="caller-status">
-          <option value="original">Hombre (voz original)</option>
-          <option value="adult-woman" disabled>Mujer (voz sintética)</option>
-          <option value="girl" disabled>Niña (voz sintética)</option>
-          <option value="boy" disabled>Niño (voz sintética)</option>
-        </select>
-        <button id="btn-caller-preview" class="btn" type="button">Escuchar muestra</button>
-      </div>
-      <p id="caller-status" role="status">Las otras voces pueden no estar disponibles mientras se cargan.</p>
-    </section>
-    <section class="settings-section" aria-labelledby="microphone-heading">
-      <h2 id="microphone-heading">Micrófono y comandos de voz</h2>
-      <p id="microphone-status" role="status">Reconocimiento de voz no disponible.</p>
-      <div id="microphone-controls" class="microphone-controls" hidden>
-        <p id="microphone-help">Di «¡Buenas!» entre llamadas para pausar y revisar el cartón. El reconocimiento se realiza en este dispositivo.</p>
-        <button id="btn-microphone" class="btn" type="button" aria-describedby="microphone-help">Usar micrófono</button>
-        <button id="btn-prepare-speech" class="btn" type="button" aria-describedby="microphone-status" hidden>Preparar español</button>
-      </div>
-    </section>
+      <section class="settings-panel" aria-labelledby="appearance-heading">
+        <h2 id="appearance-heading">Apariencia</h2>
+        <div class="settings-field">
+          <label for="theme-select">Tema de color</label>
+          <select id="theme-select" class="btn">
+            <option value="system">Automático (del dispositivo)</option>
+            <option value="light">Claro</option>
+            <option value="dark">Oscuro</option>
+          </select>
+        </div>
+        <div class="settings-field">
+          <label for="deck-select">Arte de las cartas</label>
+          <select id="deck-select" class="btn">
+            <option value="classic">Clásico</option>
+            <option value="accessible">Accesible</option>
+            <option value="dibujado-a-mano">Dibujado a Mano</option>
+            <option value="narda-ai">Dibujado a mano (AI)</option>
+            <option value="classic-animation">Clásico animado (IA)</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="settings-panel" aria-labelledby="sound-heading">
+        <h2 id="sound-heading">Sonido y voz</h2>
+        <div class="settings-field">
+          <label for="caller-select">Voz del juego</label>
+          <div class="caller-controls">
+            <select id="caller-select" class="btn" aria-describedby="caller-status">
+              <option value="original">Hombre (voz original)</option>
+              <option value="adult-woman" disabled>Mujer (voz sintética)</option>
+              <option value="girl" disabled>Niña (voz sintética)</option>
+              <option value="boy" disabled>Niño (voz sintética)</option>
+            </select>
+            <button id="btn-caller-preview" class="btn" type="button">Escuchar muestra</button>
+          </div>
+          <p id="caller-status" role="status">Las otras voces pueden no estar disponibles mientras se cargan.</p>
+        </div>
+        <div class="settings-field">
+          <h3>Micrófono y comandos de voz</h3>
+          <p id="microphone-status" role="status">Reconocimiento de voz no disponible.</p>
+          <div id="microphone-controls" class="microphone-controls" hidden>
+            <p id="microphone-help">Di «¡Buenas!» entre llamadas para pausar y revisar el cartón. El reconocimiento se realiza en este dispositivo.</p>
+            <button id="btn-microphone" class="btn" type="button" aria-describedby="microphone-help">Usar micrófono</button>
+            <button id="btn-prepare-speech" class="btn" type="button" aria-describedby="microphone-status" hidden>Preparar español</button>
+          </div>
+        </div>
+      </section>
+    </div>
   </main>
 
-  <span id="pwa-version" class="version-watermark" aria-label="Versión de la PWA" hidden></span>
+  <section id="site-intro" class="site-intro" aria-labelledby="site-intro-heading">
+    <h1 id="site-intro-heading">Juega Lotería Mexicana Online Gratis</h1>
+    <p>Disfruta el clásico juego de lotería mexicana en tu navegador. Elige un diseño de cartas y una voz, juega a tu ritmo y continúa sin conexión después de cargar los recursos.</p>
+  </section>
 
   <script id="game-launch">
     (() => {
@@ -165,6 +227,9 @@
       const standalone = matchMedia('(display-mode: standalone)').matches
         || navigator.standalone === true;
       if (appleMobile && !standalone) return;
+
+      const siteIntro = document.getElementById('site-intro');
+      if (standalone && siteIntro) siteIntro.hidden = true;
 
       // Let iOS reserve system-bar space before revealing the Home Screen game.
       if (appleMobile && standalone) {
@@ -176,12 +241,12 @@
       }
 
       document.getElementById('install-guide').hidden = true;
-      for (const id of ['game-header', 'game-main', 'pwa-version']) {
+      for (const id of ['game-screen', 'pwa-version']) {
         document.getElementById(id).hidden = false;
       }
 
       // Load gameplay dependencies in order, and only in allowed launch contexts.
-      for (const src of ['ai-clue.js?v=1.4.4', 'voice-pause.js?v=1.5.14', 'google-analytics.js?v=1.5.23', 'game-ads.js?v=1.5.20', 'script.js?v=1.5.23']) {
+      for (const src of ['ai-clue.js?v=1.4.4', 'voice-pause.js?v=1.5.14', 'google-analytics.js?v=1.5.23', 'game-ads.js?v=1.5.25', 'script.js?v=1.5.25']) {
         const script = document.createElement('script');
         script.async = false;
         script.src = src;
