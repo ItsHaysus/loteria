@@ -241,6 +241,7 @@ async function verifySettings(context) {
     themeSelect.value = 'dark';
     themeSelect.dispatchEvent(new Event('change'));
     return !started && gameScreen.hidden && !settingsScreen.hidden
+      && supportScreen.hidden && !settingsScreen.querySelector('#btn-supporter, a[href*="ko-fi.com"]')
       && document.activeElement === settingsHeading && themeSelect.labels[0].textContent === 'Tema de color'
       && document.documentElement.scrollWidth === innerWidth;
   `);
@@ -257,13 +258,31 @@ async function verifySettings(context) {
   await waitFor(`!btnStart.disabled && document.getElementById('theme-select').value === 'dark' && document.documentElement.dataset.theme === 'dark'
     && cardMetadataByFile.size === 54`, 'The theme did not persist');
 
-  await execute("document.getElementById('btn-support').click()");
-  if (!await execute("return !settingsScreen.hidden && document.activeElement.id === 'support-heading'")) {
-    throw new Error('The support shortcut did not open the Ko-fi settings');
+  await execute('btnSupport.click()');
+  if (!await execute(`
+    return !supportScreen.hidden && settingsScreen.hidden && gameScreen.hidden
+      && document.activeElement === supportHeading
+      && supportScreen.querySelector('a[href="https://ko-fi.com/itshaysus"]')
+      && !document.getElementById('btn-supporter').hidden
+      && document.documentElement.scrollWidth === innerWidth;
+  `)) {
+    throw new Error('Apoyar did not open the Ko-fi link and ad dismissal');
   }
-  await execute('btnCloseSettings.click()');
-  await waitFor("settingsScreen.hidden && document.activeElement.id === 'btn-support'",
-    'Returning from Ko-fi settings lost focus');
+  await execute('btnCloseSupport.click()');
+  await waitFor('supportScreen.hidden && document.activeElement === btnSupport',
+    'Returning from Apoyar lost focus');
+  await execute(`
+    btnSupport.click();
+    document.getElementById('btn-supporter').click();
+  `);
+  await waitFor(`btnSupport.hidden && document.getElementById('btn-supporter').hidden
+    && document.getElementById('game-ad-banner').hidden
+    && localStorage.getItem('loteria-kofi-supporter') === 'true'`, 'Dismissing ads did not hide Apoyar');
+  await execute('btnCloseSupport.click()');
+  await waitFor('supportScreen.hidden && document.activeElement === btnSettings',
+    'Returning after dismissal did not focus Ajustes');
+  await bidi('browsingContext.navigate', { context, url, wait: 'complete' });
+  await waitFor('!btnStart.disabled && btnSupport.hidden && supportScreen.hidden', 'Ad dismissal did not persist');
 
   const manualControls = await execute(`
     announce = () => {};
@@ -317,7 +336,10 @@ async function verifySettings(context) {
   await execute('btnStart.click()');
   await waitFor('!pendingClue && dealt.length === 3 && dealt.at(-1) === beforeSettings.next && remaining.length === 51',
     'Resume did not reveal the reserved card exactly once');
-  await execute("localStorage.removeItem('loteria-theme')");
+  await execute(`
+    localStorage.removeItem('loteria-theme');
+    localStorage.removeItem('loteria-kofi-supporter');
+  `);
   await bidi('script.removePreloadScript', { script: microphonePreload });
   console.log('Settings navigation, unsupported microphone fallback, theme, and pending-clue pause passed');
 }

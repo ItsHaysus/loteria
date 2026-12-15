@@ -5,6 +5,7 @@ import { runInNewContext } from 'node:vm';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const launch = html.match(/<script id="game-launch">([\s\S]*?)<\/script>/)[1];
+const initialViewport = html.match(/<meta name="viewport" content="([^"]+)"/)[1];
 
 const scenarios = [
   { name: 'iPhone browser tab', userAgent: 'iPhone', gated: true },
@@ -19,7 +20,7 @@ const scenarios = [
 ];
 
 test('the HTML shows the install guide and hides gameplay before scripts run', () => {
-  assert.match(html, /<meta name="pwa-version" content="1\.5\.26" \/>/);
+  assert.match(html, /<meta name="pwa-version" content="1\.5\.27" \/>/);
   assert.match(html, /<title>Lotería Mexicana Online Gratis \| Lotería<\/title>/);
   assert.match(html, /<meta name="description" content="Juega lotería mexicana gratis en línea\./);
   assert.match(html, /<link rel="canonical" href="https:\/\/itshaysus\.github\.io\/loteria\/" \/>/);
@@ -29,7 +30,7 @@ test('the HTML shows the install guide and hides gameplay before scripts run', (
   assert.doesNotMatch(html, /<section id="site-intro"[^>]*\shidden/);
   assert.match(html, /<main id="install-guide"[^>]*>/);
   assert.doesNotMatch(html, /<main id="install-guide"[^>]*\shidden/);
-  for (const id of ['game-screen', 'settings-screen', 'pwa-version']) {
+  for (const id of ['game-screen', 'settings-screen', 'support-screen', 'pwa-version']) {
     assert.match(html, new RegExp(`id="${id}"[^>]*\\shidden`));
   }
   assert.doesNotMatch(html, /<script[^>]+src="(?:ai-clue|voice-pause|script)\.js/);
@@ -45,24 +46,33 @@ for (const { name, gated = false, contained = false, iphoneHomeScreen = false, d
     };
     const scripts = [];
     const classes = new Set();
-    const viewport = { content: 'width=device-width, initial-scale=1, viewport-fit=cover' };
+    const viewport = { content: initialViewport };
+    const document = Object.assign(new EventTarget(), {
+      documentElement: { classList: classes },
+      getElementById: id => elements[id],
+      querySelector: selector => {
+        assert.equal(selector, 'meta[name="viewport"]');
+        return viewport;
+      },
+      createElement: () => ({}),
+      body: { append: script => scripts.push(script) },
+    });
     runInNewContext(launch, {
       navigator,
       matchMedia: query => ({ matches: query === `(display-mode: ${displayMode})` }),
-      document: {
-        documentElement: { classList: classes },
-        getElementById: id => elements[id],
-        querySelector: selector => {
-          assert.equal(selector, 'meta[name="viewport"]');
-          return viewport;
-        },
-        createElement: () => ({}),
-        body: { append: script => scripts.push(script) },
-      },
+      document,
     });
 
     assert.equal(classes.has('iphone-home-screen'), iphoneHomeScreen);
+    assert.equal(classes.has('game-enabled'), !gated);
     assert.match(viewport.content, contained ? /viewport-fit=contain$/ : /viewport-fit=cover$/);
+    if (gated) {
+      assert.equal(viewport.content, initialViewport);
+    } else {
+      for (const setting of ['minimum-scale=1', 'maximum-scale=1', 'user-scalable=no']) {
+        assert.ok(viewport.content.split(', ').includes(setting));
+      }
+    }
     assert.equal(elements['site-intro'].hidden, displayMode === 'standalone' || navigator.standalone === true);
     assert.equal(elements['install-guide'].hidden, !gated);
     for (const id of ['game-screen', 'pwa-version']) {
@@ -70,6 +80,20 @@ for (const { name, gated = false, contained = false, iphoneHomeScreen = false, d
     }
     assert.deepEqual(scripts.map(script => script.src.split('?')[0]), gated ? [] : ['ai-clue.js', 'voice-pause.js', 'game-ads.js', 'script.js']);
     assert.ok(scripts.every(script => script.async === false));
+
+    const dispatch = (type, properties = {}) => document.dispatchEvent(
+      Object.assign(new Event(type, { cancelable: true }), properties),
+    );
+    for (const type of ['contextmenu', 'dragstart', 'gesturestart', 'gesturechange']) {
+      assert.equal(dispatch(type), gated, `${type} default action`);
+    }
+    assert.equal(dispatch('wheel', { ctrlKey: true }), gated);
+    assert.equal(dispatch('wheel', { metaKey: true }), gated);
+    assert.equal(dispatch('keydown', { ctrlKey: true, key: '+' }), gated);
+    assert.equal(dispatch('keydown', { metaKey: true, key: '-' }), gated);
+    assert.ok(dispatch('wheel'));
+    assert.ok(dispatch('click'));
+    assert.ok(dispatch('keydown', { key: '+' }));
   });
 }
 
@@ -88,7 +112,7 @@ test('the service worker reloads only for updates and marks the reload first', (
   };
   runInNewContext(workerScript, {
     navigator: { serviceWorker },
-    document: { querySelector: () => ({ content: '1.5.26' }), getElementById: () => ({}) },
+    document: { querySelector: () => ({ content: '1.5.27' }), getElementById: () => ({}) },
     window: {
       addEventListener() {},
       LoteriaAnalytics: { prepareForUpdateReload: () => events.push('mark') },

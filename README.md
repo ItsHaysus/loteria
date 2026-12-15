@@ -20,7 +20,7 @@ Production is a Cloudflare Worker named `loteria` serving static assets. Cloudfl
 
 ### Ko-fi and web ads
 
-Players can open the Ko-fi settings from **Apoyar** in the game header. **Ya aporté, desactivar anuncios** saves the player's declaration in their browser and hides ads in that installation. Clearing the site's data clears the preference.
+**Apoyar** in the game header opens the Ko-fi link and the **Ya aporté, desactivar anuncios** button. Dismissing ads hides the banner and **Apoyar** in that browser. Clearing the site's data resets the preference.
 
 Live banner ads require an approved AdSense site. Use the manual placement and turn off Auto ads for the game. Publish Google's authorized seller record at `/ads.txt` on the production root domain, publish the site's privacy policy, and configure consent messages in AdSense. [AdSense site approval](https://support.google.com/adsense/answer/7584263), [Google's privacy disclosures](https://support.google.com/publisherpolicies/answer/10437794), [AdSense consent messages](https://support.google.com/adsense/answer/7670013).
 

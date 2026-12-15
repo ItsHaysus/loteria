@@ -34,8 +34,10 @@ const btnAi      = document.getElementById('btn-ai');
 const btnSettings = document.getElementById('btn-settings');
 const btnSupport = document.getElementById('btn-support');
 const btnCloseSettings = document.getElementById('btn-close-settings');
+const btnCloseSupport = document.getElementById('btn-close-support');
 const settingsScreen = document.getElementById('settings-screen');
 const settingsHeading = document.getElementById('settings-heading');
+const supportScreen = document.getElementById('support-screen');
 const supportHeading = document.getElementById('support-heading');
 const deckSelect = document.getElementById('deck-select');
 const callerSelect = document.getElementById('caller-select');
@@ -89,8 +91,8 @@ let started = false;
 let cardMetadataByFile = new Map();
 let aiCluesEnabled = false;
 let pendingClue = null;
-let closingSettings = false;
-let settingsOpener = btnSettings;
+let activePanel = null;
+let closingPanel = false;
 
 const microphoneControls = document.getElementById('microphone-controls');
 const microphoneStatus = document.getElementById('microphone-status');
@@ -131,7 +133,7 @@ const voicePause = window.LoteriaVoicePause?.create({
 
 function syncVoicePause(){
   const active = started && !paused && remaining.length > 0
-    && settingsScreen.hidden && document.visibilityState === 'visible';
+    && !gameScreen.hidden && document.visibilityState === 'visible';
   voicePause?.setListening(active && !callerController, active && !previewingCaller);
 }
 
@@ -713,7 +715,7 @@ async function dealOne(){
 }
 
 function syncGameAds(){
-  gameAds?.setPlaying(started && !paused && settingsScreen.hidden);
+  gameAds?.setPlaying(started && !paused && !gameScreen.hidden);
 }
 
 function trackAnalytics(name, parameters){
@@ -832,48 +834,60 @@ btnCallerPreview.addEventListener('click', () => {
   }, true);
 });
 
-function syncSettingsScreen(){
-  const open = history.state?.loteriaSettings === true;
-  closingSettings = false;
-  if (open === !settingsScreen.hidden) return;
+function syncPanel(){
+  let nextPanel = null;
+  if (history.state?.loteriaSupport === true) {
+    if (btnSupport?.hidden === false) nextPanel = supportScreen;
+  } else if (history.state?.loteriaSettings === true) {
+    nextPanel = settingsScreen;
+  }
+  closingPanel = false;
+  if (nextPanel === activePanel) return;
 
-  if (open) setPaused(true);
-  else if (previewingCaller) stopCaller();
-  gameScreen.hidden = open;
-  settingsScreen.hidden = !open;
+  const previousPanel = activePanel;
+  if (nextPanel) setPaused(true);
+  if (nextPanel !== settingsScreen && previewingCaller) stopCaller();
+  activePanel = nextPanel;
+  gameScreen.hidden = activePanel !== null;
+  settingsScreen.hidden = activePanel !== settingsScreen;
+  if (supportScreen) supportScreen.hidden = activePanel !== supportScreen;
   syncGameAds();
-  if (open) {
-    const showSupport = history.state?.loteriaSupport === true && supportHeading && btnSupport && !btnSupport.hidden;
-    settingsOpener = showSupport ? btnSupport : btnSettings;
-    (showSupport ? supportHeading : settingsHeading).focus();
+
+  if (activePanel) {
+    (activePanel === supportScreen ? supportHeading : settingsHeading).focus();
   } else {
-    settingsOpener.focus();
+    (previousPanel === supportScreen && btnSupport?.hidden === false ? btnSupport : btnSettings).focus();
   }
 }
 
-function closeSettings(){
-  if (closingSettings || settingsScreen.hidden) return;
-  closingSettings = true;
+function closePanel(){
+  if (closingPanel || !activePanel) return;
+  closingPanel = true;
   history.back();
 }
 
-function openSettings(showSupport = false){
-  history.pushState({ ...history.state, loteriaSettings: true, loteriaSupport: showSupport }, '');
-  syncSettingsScreen();
+function openPanel(panel){
+  history.pushState({
+    ...history.state,
+    loteriaSettings: panel === settingsScreen,
+    loteriaSupport: panel === supportScreen,
+  }, '');
+  syncPanel();
 }
 
-btnSettings.addEventListener('click', () => openSettings());
-btnSupport?.addEventListener('click', () => openSettings(true));
-btnCloseSettings.addEventListener('click', closeSettings);
-window.addEventListener('popstate', syncSettingsScreen);
-syncSettingsScreen();
+btnSettings.addEventListener('click', () => openPanel(settingsScreen));
+btnSupport?.addEventListener('click', () => openPanel(supportScreen));
+btnCloseSettings.addEventListener('click', closePanel);
+btnCloseSupport?.addEventListener('click', closePanel);
+window.addEventListener('popstate', syncPanel);
+syncPanel();
 
 // Keyboard shortcuts
 document.addEventListener('keydown', (e) => {
-  if (!settingsScreen.hidden) {
+  if (activePanel) {
     if (e.key === 'Escape') {
       e.preventDefault();
-      closeSettings();
+      closePanel();
     }
     return;
   }

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#f5f0e6" />
   <meta name="color-scheme" content="light dark" />
-  <meta name="pwa-version" content="1.5.26" />
+  <meta name="pwa-version" content="1.5.27" />
   <meta name="google-adsense-account" content="ca-pub-1882589855316653" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -60,7 +60,7 @@
       });
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=1.5.26" />
+  <link rel="stylesheet" href="styles.css?v=1.5.27" />
   <script src="google-analytics.js?v=1.5.26" defer></script>
 </head>
 <body>
@@ -146,25 +146,27 @@
     </div>
   </template>
 
-  <main id="settings-screen" class="settings-screen" aria-labelledby="settings-heading" hidden>
-    <header class="settings-toolbar">
+  <main id="support-screen" class="menu-screen" aria-labelledby="support-heading" hidden>
+    <header class="menu-toolbar">
+      <h1 id="support-heading" tabindex="-1">Apoya a Lotería</h1>
+      <button id="btn-close-support" class="btn" type="button">Volver al juego</button>
+    </header>
+    <div class="settings-panel support-panel">
+      <div class="support-controls">
+        <a class="btn btn-primary" href="https://ko-fi.com/itshaysus" target="_blank" rel="noopener noreferrer">Invítame un café en Ko-fi</a>
+        <button id="btn-supporter" class="btn" type="button">Ya aporté, desactivar anuncios</button>
+      </div>
+      <p id="support-status" role="status" tabindex="-1"></p>
+    </div>
+  </main>
+
+  <main id="settings-screen" class="menu-screen" aria-labelledby="settings-heading" hidden>
+    <header class="menu-toolbar">
       <h1 id="settings-heading" tabindex="-1">Ajustes</h1>
       <button id="btn-close-settings" class="btn" type="button">Volver al juego</button>
     </header>
 
     <div class="settings-grid">
-      <section id="support-settings" class="settings-panel support-panel" aria-labelledby="support-heading" hidden>
-        <div class="support-copy">
-          <h2 id="support-heading" tabindex="-1">Apoya a Lotería</h2>
-          <p>Con un aporte único en Ko-fi puedes jugar sin anuncios en este navegador.</p>
-          <p id="support-status" role="status" tabindex="-1"></p>
-        </div>
-        <div class="support-controls">
-          <a class="btn btn-primary" href="https://ko-fi.com/itshaysus" target="_blank" rel="noopener noreferrer">Invítame un café en Ko-fi</a>
-          <button id="btn-supporter" class="btn" type="button">Ya aporté, desactivar anuncios</button>
-        </div>
-      </section>
-
       <section class="settings-panel" aria-labelledby="appearance-heading">
         <h2 id="appearance-heading">Apariencia</h2>
         <div class="settings-field">
@@ -253,13 +255,28 @@
       if (standalone && siteIntro) siteIntro.hidden = true;
 
       // Let iOS reserve system-bar space before revealing the Home Screen game.
+      let viewportFit = 'cover';
       if (appleMobile && standalone) {
-        document.querySelector('meta[name="viewport"]').content =
-          'width=device-width, initial-scale=1, viewport-fit=contain';
+        viewportFit = 'contain';
         if (/iPhone|iPod/.test(navigator.userAgent)) {
           document.documentElement.classList.add('iphone-home-screen');
         }
       }
+      document.querySelector('meta[name="viewport"]').content =
+        `width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=${viewportFit}`;
+      document.documentElement.classList.add('game-enabled');
+
+      for (const type of ['contextmenu', 'dragstart', 'gesturestart', 'gesturechange']) {
+        document.addEventListener(type, event => event.preventDefault(), { passive: false });
+      }
+      document.addEventListener('wheel', event => {
+        if (event.ctrlKey || event.metaKey) event.preventDefault();
+      }, { passive: false });
+      document.addEventListener('keydown', event => {
+        if ((event.ctrlKey || event.metaKey) && ['+', '=', '-', '0'].includes(event.key)) {
+          event.preventDefault();
+        }
+      });
 
       document.getElementById('install-guide').hidden = true;
       for (const id of ['game-screen', 'pwa-version']) {
@@ -267,7 +284,7 @@
       }
 
       // Load gameplay dependencies in order, and only in allowed launch contexts.
-      for (const src of ['ai-clue.js?v=1.4.4', 'voice-pause.js?v=1.5.14', 'game-ads.js?v=1.5.25', 'script.js?v=1.5.25']) {
+      for (const src of ['ai-clue.js?v=1.4.4', 'voice-pause.js?v=1.5.14', 'game-ads.js?v=1.5.27', 'script.js?v=1.5.27']) {
         const script = document.createElement('script');
         script.async = false;
         script.src = src;
