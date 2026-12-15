@@ -35,7 +35,7 @@ writeFileSync(htmlPath, html
   .replace(/<section class="settings-panel" id="privacy-settings"[\s\S]*?<\/section>\n\s*/, '')
   .replace(/<aside class="analytics-notice"[\s\S]*?<\/aside>\n\s*/, '')
   .replace(/<button id="btn-support"[^>]*>[^<]*<\/button>\n\s*/, '')
-  .replace(/<section id="support-settings"[\s\S]*?<\/section>\n\n    /, '')
+  .replace(/<main id="support-screen"[\s\S]*?<\/main>\n\s*/, '')
   .replace(/'game-ads\.js\?v=[\d.]+', /, ''));
 const workerPath = join(webDir, 'service-worker.js');
 const worker = readFileSync(workerPath, 'utf8');

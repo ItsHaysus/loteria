@@ -1,6 +1,7 @@
 (() => {
   const SUPPORTER_KEY = 'loteria-kofi-supporter';
   const banner = document.getElementById('game-ad-banner');
+  const supportButton = document.getElementById('btn-support');
   const claim = document.getElementById('btn-supporter');
   const supportStatus = document.getElementById('support-status');
   const { adHost, adSlot } = banner.dataset;
@@ -60,6 +61,7 @@
   }
 
   function syncSupporter() {
+    supportButton.hidden = supporter;
     claim.hidden = supporter;
     supportStatus.textContent = supporter ? 'Gracias por apoyar. Los anuncios están desactivados.' : '';
     syncBanner();
@@ -82,8 +84,6 @@
   window.addEventListener('online', syncBanner);
   window.addEventListener('offline', syncBanner);
   document.addEventListener('visibilitychange', syncBanner);
-  document.getElementById('support-settings').hidden = false;
-  document.getElementById('btn-support').hidden = false;
   syncSupporter();
 
   window.LoteriaAds = {

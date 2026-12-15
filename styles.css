@@ -51,6 +51,15 @@ html {
   text-size-adjust: 100%;
 }
 
+.game-enabled {
+  touch-action: pan-x pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.game-enabled img { -webkit-user-drag: none; }
+
 body {
   margin: 0;
   min-height: 100vh;
@@ -63,7 +72,6 @@ body {
 }
 
 @media (display-mode: standalone) {
-  html { touch-action: pan-x pan-y; }
   .site-intro { display: none; }
 }
 
@@ -72,7 +80,7 @@ body {
 
 @media (orientation: portrait) {
   .iphone-home-screen .topbar,
-  .iphone-home-screen .settings-screen {
+  .iphone-home-screen .menu-screen {
     padding-block-start: calc(20px + var(--safe-top));
   }
 }
@@ -162,6 +170,8 @@ h1 {
   line-height: 1.55;
 }
 
+#support-screen:not([hidden]) ~ .site-intro { display: none; }
+
 .install-guide .brand { margin-block-end: 1rem; }
 .install-guide ol {
   padding: 1rem 1rem 1rem 2.45rem;
@@ -226,7 +236,7 @@ h1 {
 
 .topbar,
 .play-layout,
-.settings-screen {
+.menu-screen {
   width: 100%;
   max-width: var(--layout-width);
   margin-inline: auto;
@@ -575,12 +585,12 @@ h1 {
   white-space: nowrap;
 }
 
-.settings-screen {
+.menu-screen {
   max-width: 920px;
   padding-block: calc(16px + var(--safe-top)) calc(24px + var(--safe-bottom));
 }
 
-.settings-toolbar {
+.menu-toolbar {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -624,12 +634,9 @@ h1 {
 .support-panel {
   display: grid;
   align-items: center;
-  gap: 12px 18px;
+  gap: 12px;
   background: var(--support-bg);
 }
-
-.support-copy { display: grid; gap: 5px; }
-.support-copy h2 { color: var(--accent); font-size: clamp(1.5rem, 4vw, 2rem); }
 
 .support-controls a {
   display: inline-flex;
@@ -655,11 +662,6 @@ h1 {
 
 @media (min-width: 720px) {
   .settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .support-panel { grid-column: 1 / -1; }
-}
-
-@media (min-width: 850px) {
-  .support-panel { grid-template-columns: minmax(0, 1fr) auto; }
 }
 
 @media (orientation: landscape) and (min-width: 540px) {
