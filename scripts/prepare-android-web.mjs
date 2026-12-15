@@ -30,6 +30,7 @@ const htmlPath = join(webDir, 'index.html');
 const html = readFileSync(htmlPath, 'utf8');
 // The native builds do not include the web ad provider or the Ko-fi unlock.
 writeFileSync(htmlPath, html
+  .replace(/<section id="site-intro"[\s\S]*?<\/section>\n\s*/, '')
   .replace(/<section id="support-settings"[\s\S]*?<\/section>\n\n    /, '')
   .replace(/'google-analytics\.js\?v=[\d.]+', /, '')
   .replace(/'game-ads\.js\?v=[\d.]+', /, ''));

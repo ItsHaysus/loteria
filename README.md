@@ -8,6 +8,10 @@ The GA4 web stream measures the hosted game at `https://itshaysus.github.io/lote
 
 Publish a privacy policy that describes Google Analytics data collection before deploying the tag. The app URL is not itself a privacy policy.
 
+## Search visibility
+
+The public page sets its title, description, canonical URL, and social-sharing metadata in `index.html`. The visible introduction describes the game; it is hidden only in standalone app mode and removed from native app builds. The Google Search Console verification file must remain published at the project site root. Update the canonical and social URLs if the public site URL changes.
+
 ## Production hosting on Cloudflare
 
 Production is a Cloudflare Worker named `loteria` serving static assets. Cloudflare should connect to the `ItsHaysus/loteria` GitHub repository with `master` as its production branch. There is no build step; the deploy command is `npx wrangler deploy` from the repository root.
