@@ -8,6 +8,16 @@ Production is a Cloudflare Worker named `loteria` serving static assets. Cloudfl
 
 `wrangler.jsonc` defines the Worker, and `.assetsignore` restricts uploads to the PWA shell, card art, recorded audio, backgrounds, and icons. Docker, Kubernetes, tests, and API source remain in the repository but are not published as web assets.
 
+### Ko-fi and web ads
+
+Players can visit Ko-fi from **Ajustes → Apoya a Lotería**. **Ya aporté, desactivar anuncios** saves the player's declaration in their browser and disables both ad placements on that installation. Clearing the site's data clears the preference.
+
+Live banner ads require an approved AdSense site. Use the manual placement and turn off Auto ads for the game. Publish Google's authorized seller record at `/ads.txt` on the production root domain, publish the site's privacy policy, and configure consent messages in AdSense. [AdSense site approval](https://support.google.com/adsense/answer/7584263), [Google's privacy disclosures](https://support.google.com/publisherpolicies/answer/10437794), [AdSense consent messages](https://support.google.com/adsense/answer/7670013).
+
+In `index.html`, the `google-adsense-account` meta tag supplies the publisher ID. `#game-ad-banner` has the responsive display unit ID in `data-ad-slot` and the AdSense site in `data-ad-host`. The current configuration limits ad requests to `https://itshaysus.github.io`.
+
+The banner is eligible during active play at viewport widths of 1280 CSS pixels or more. The game keeps working offline and when the ad script is blocked.
+
 ### Complete a pull request
 
 Use the **Complete pull request** Actions workflow with the PR number. It only acts on an open, non-draft, mergeable PR whose status checks pass. It approves the PR, squash-merges it into `master`, and deletes the head branch.

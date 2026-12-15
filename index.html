@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#f7edda" />
   <meta name="color-scheme" content="light dark" />
-  <meta name="pwa-version" content="1.5.19" />
+  <meta name="pwa-version" content="1.5.20" />
+  <meta name="google-adsense-account" content="ca-pub-1882589855316653" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Lotería" />
@@ -25,7 +26,7 @@
         : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=1.5.17" />
+  <link rel="stylesheet" href="styles.css?v=1.5.20" />
 </head>
 <body>
   <main id="install-guide" class="install-guide" aria-labelledby="install-heading">
@@ -76,10 +77,22 @@
       <button id="btn-ai" class="btn" aria-pressed="false" title="Activar pistas opcionales de IA" hidden>Pistas de IA: desactivadas</button>
     </div>
   </main>
+  <aside id="game-ad-banner" class="game-ad-banner" aria-label="Publicidad"
+    data-ad-host="itshaysus.github.io" data-ad-slot="8820504072" hidden></aside>
 
   <main id="settings-screen" class="settings-screen" aria-labelledby="settings-heading" hidden>
     <h1 id="settings-heading" tabindex="-1">Ajustes</h1>
     <button id="btn-close-settings" class="btn" type="button">Volver al juego</button>
+
+    <section id="support-settings" class="settings-section" aria-labelledby="support-heading" hidden>
+      <h2 id="support-heading">Apoya a Lotería</h2>
+      <p>Con un aporte único en Ko-fi puedes jugar sin anuncios en este navegador.</p>
+      <div class="support-controls">
+        <a class="btn" href="https://ko-fi.com/itshaysus" target="_blank" rel="noopener noreferrer">Invítame un café en Ko-fi</a>
+        <button id="btn-supporter" class="btn" type="button">Ya aporté, desactivar anuncios</button>
+      </div>
+      <p id="support-status" role="status" tabindex="-1"></p>
+    </section>
 
     <section class="settings-section" aria-labelledby="theme-heading">
       <h2 id="theme-heading"><label for="theme-select">Tema de color</label></h2>
@@ -148,7 +161,7 @@
       }
 
       // Load gameplay dependencies in order, and only in allowed launch contexts.
-      for (const src of ['ai-clue.js?v=1.4.4', 'voice-pause.js?v=1.5.14', 'script.js?v=1.5.19']) {
+      for (const src of ['ai-clue.js?v=1.4.4', 'voice-pause.js?v=1.5.14', 'game-ads.js?v=1.5.20', 'script.js?v=1.5.20']) {
         const script = document.createElement('script');
         script.async = false;
         script.src = src;
