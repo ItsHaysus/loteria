@@ -172,6 +172,58 @@ h1 {
 .install-guide li + li, .install-guide p + p { margin-block-start: .45rem; }
 .install-guide a { color: var(--accent); }
 
+.privacy-link, .privacy-page a { color: var(--accent); }
+
+.analytics-notice {
+  position: fixed;
+  z-index: 5;
+  inset-inline-end: calc(var(--gutter) + var(--safe-right));
+  inset-block-end: calc(var(--gutter) + var(--safe-bottom));
+  width: min(25rem, calc(100% - var(--gutter) * 2 - var(--safe-left) - var(--safe-right)));
+  max-height: calc(100vh - var(--gutter) * 2 - var(--safe-top) - var(--safe-bottom));
+  max-height: calc(100dvh - var(--gutter) * 2 - var(--safe-top) - var(--safe-bottom));
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 8px 25px var(--shadow);
+}
+
+.analytics-notice h2 { font-size: 1.1rem; }
+.analytics-notice p { margin-block-start: .25rem; }
+
+.privacy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.analytics-notice .privacy-actions { margin-block-start: .75rem; }
+.analytics-notice .btn { flex: 1; }
+
+.privacy-page {
+  width: min(100%, 44rem);
+  margin-inline: auto;
+  padding-block: calc(1.5rem + var(--safe-top)) calc(2rem + var(--safe-bottom));
+  padding-inline: calc(var(--gutter) + var(--safe-left)) calc(var(--gutter) + var(--safe-right));
+  line-height: 1.6;
+}
+
+.privacy-page header, .privacy-page section { margin-block-start: 1.5rem; }
+.privacy-page h2 { font-size: 1.2rem; }
+.privacy-page p { margin-block-start: .55rem; }
+.privacy-page header p { color: var(--muted); }
+.privacy-preferences {
+  margin-block-start: .75rem;
+  padding: .85rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.privacy-preferences p { margin: 0 0 .55rem; }
+
 .topbar,
 .play-layout,
 .settings-screen {

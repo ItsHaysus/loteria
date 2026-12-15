@@ -41,7 +41,8 @@ test('a new service-worker version gets a fresh cache and removes prior app cach
   await activatePromise;
 
   assert.deepEqual(openedCaches, ['card-dealer-1.5.3']);
-  assert.ok(precachedAssets.includes('./google-analytics.js?v=1.5.23'));
+  assert.ok(precachedAssets.includes('./google-analytics.js?v=1.5.26'));
+  assert.ok(precachedAssets.includes('./privacy.html'));
   assert.deepEqual(deletedCaches, ['card-dealer-v32', 'card-dealer-1.5.2']);
   assert.equal(claimed, true);
 });

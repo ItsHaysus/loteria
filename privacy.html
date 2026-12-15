@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Política de privacidad | Lotería</title>
+  <meta name="description" content="Consulta cómo Lotería usa la analítica, los anuncios y el almacenamiento local, y cambia tus preferencias de privacidad." />
+  <link rel="canonical" href="https://itshaysus.github.io/loteria/privacy.html" />
+  <link rel="icon" href="icons/loteria-icon.svg" type="image/svg+xml" />
+  <script>
+    (() => {
+      const system = matchMedia('(prefers-color-scheme: dark)');
+      let preference = 'system';
+      try { preference = localStorage.getItem('loteria-theme') || 'system'; } catch {}
+      const apply = () => {
+        document.documentElement.dataset.theme = preference === 'dark' || (preference !== 'light' && system.matches)
+          ? 'dark' : 'light';
+      };
+      apply();
+      system.addEventListener('change', apply);
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css?v=1.5.26" />
+  <script src="google-analytics.js?v=1.5.26" defer></script>
+</head>
+<body>
+  <main class="privacy-page">
+    <a class="privacy-link" href="./">Volver a Lotería</a>
+    <header>
+      <h1>Política de privacidad</h1>
+      <p>Actualizada el <time datetime="2026-12-14">14 de diciembre de 2026</time>.</p>
+    </header>
+
+    <section aria-labelledby="local-data-heading">
+      <h2 id="local-data-heading">Cómo funciona el juego</h2>
+      <p>Puedes jugar sin crear una cuenta. El navegador guarda tus preferencias, como el tema, el diseño de las cartas, la voz, el permiso dentro del juego para usar el micrófono, la elección de analítica y la declaración de apoyo en Ko-fi. También puede guardar archivos del juego para que puedas jugar sin conexión. Puedes borrar estos datos en los ajustes de tu navegador.</p>
+      <p>Si activas el comando de voz para pausar la partida, el navegador o el dispositivo procesa el audio localmente cuando esa función está disponible. Lotería no envía ese audio a Google Analytics. Puedes desactivar el micrófono en Ajustes o retirar su permiso en tu dispositivo.</p>
+      <p>GitHub Pages aloja este sitio. GitHub registra las direcciones IP de los visitantes por seguridad. <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">Declaración de privacidad de GitHub</a>.</p>
+    </section>
+
+    <section aria-labelledby="privacy-analytics-heading">
+      <h2 id="privacy-analytics-heading">Google Analytics</h2>
+      <p>Si aceptas la analítica, usamos Google Analytics para medir las visitas, las partidas iniciadas y completadas, y los cambios de diseño o voz. Google puede recibir datos del navegador, del dispositivo y de la visita, y usar cookies para medir el uso. Lotería envía la dirección de la página sin su consulta, el dominio de referencia y, cuando existen, etiquetas de campaña admitidas. Los eventos del juego no incluyen audio, nombres de cartas ni texto de pistas.</p>
+      <p>La analítica empieza desactivada. Puedes cambiar tu elección aquí o en <strong>Ajustes → Privacidad</strong>. Desactivarla detiene los envíos futuros. Para borrar las cookies que ya estén guardadas, usa los ajustes de tu navegador. <a href="https://policies.google.com/technologies/partner-sites?hl=es-419">Cómo usa Google la información</a>.</p>
+      <div class="privacy-preferences" data-analytics-preferences hidden>
+        <p data-analytics-status role="status">Analítica desactivada.</p>
+        <div class="privacy-actions">
+          <button class="btn" type="button" data-analytics-choice="granted">Activar analítica</button>
+          <button class="btn" type="button" data-analytics-choice="denied">Desactivar analítica</button>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="privacy-ads-heading">
+      <h2 id="privacy-ads-heading">Anuncios y Ko-fi</h2>
+      <p>La versión web puede mostrar anuncios de Google AdSense durante la partida. Google y otros proveedores de anuncios pueden usar cookies o tecnologías similares para mostrar y medir anuncios, y pueden personalizarlos según tu configuración. Puedes ajustar la personalización en <a href="https://myadcenter.google.com/">Mi centro de anuncios de Google</a> o consultar <a href="https://optout.aboutads.info/">las opciones de otros proveedores</a>. La elección de Google Analytics es independiente de los anuncios.</p>
+      <p>Los aportes se hacen en Ko-fi. Los datos de pago se gestionan en Ko-fi y por su proveedor de pagos. Si indicas que ya aportaste, el juego guarda esa declaración en el navegador para ocultar los anuncios. <a href="https://more.ko-fi.com/privacy">Política de privacidad de Ko-fi</a>.</p>
+    </section>
+
+    <section aria-labelledby="privacy-contact-heading">
+      <h2 id="privacy-contact-heading">Contacto</h2>
+      <p>Para consultas sobre esta política, puedes contactar al responsable del proyecto, ItsHaysus, a través de <a href="https://ko-fi.com/itshaysus">su perfil de Ko-fi</a>.</p>
+    </section>
+  </main>
+</body>
+</html>

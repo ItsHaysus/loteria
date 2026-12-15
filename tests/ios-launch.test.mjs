@@ -19,7 +19,7 @@ const scenarios = [
 ];
 
 test('the HTML shows the install guide and hides gameplay before scripts run', () => {
-  assert.match(html, /<meta name="pwa-version" content="1\.5\.25" \/>/);
+  assert.match(html, /<meta name="pwa-version" content="1\.5\.26" \/>/);
   assert.match(html, /<title>Lotería Mexicana Online Gratis \| Lotería<\/title>/);
   assert.match(html, /<meta name="description" content="Juega lotería mexicana gratis en línea\./);
   assert.match(html, /<link rel="canonical" href="https:\/\/itshaysus\.github\.io\/loteria\/" \/>/);
@@ -68,7 +68,38 @@ for (const { name, gated = false, contained = false, iphoneHomeScreen = false, d
     for (const id of ['game-screen', 'pwa-version']) {
       assert.equal(elements[id].hidden, gated);
     }
-    assert.deepEqual(scripts.map(script => script.src.split('?')[0]), gated ? [] : ['ai-clue.js', 'voice-pause.js', 'google-analytics.js', 'game-ads.js', 'script.js']);
+    assert.deepEqual(scripts.map(script => script.src.split('?')[0]), gated ? [] : ['ai-clue.js', 'voice-pause.js', 'game-ads.js', 'script.js']);
     assert.ok(scripts.every(script => script.async === false));
   });
 }
+
+test('the install page can offer analytics consent independently of gameplay', () => {
+  assert.match(html, /<script src="google-analytics\.js\?v=[\d.]+" defer><\/script>/);
+  assert.match(html, /id="analytics-notice"[^>]*\shidden/);
+  assert.match(html, /href="privacy\.html"/);
+});
+
+test('the service worker reloads only for updates and marks the reload first', () => {
+  const workerScript = html.match(/<script>\s*(const pwaVersion[\s\S]*?)<\/script>/)[1];
+  const events = [];
+  const serviceWorker = {
+    controller: null,
+    addEventListener(name, listener) { this[name] = listener; },
+  };
+  runInNewContext(workerScript, {
+    navigator: { serviceWorker },
+    document: { querySelector: () => ({ content: '1.5.26' }), getElementById: () => ({}) },
+    window: {
+      addEventListener() {},
+      LoteriaAnalytics: { prepareForUpdateReload: () => events.push('mark') },
+      location: { reload: () => events.push('reload') },
+    },
+  });
+  serviceWorker.controller = { scriptURL: 'service-worker.js?v=1' };
+  serviceWorker.controllerchange();
+  assert.deepEqual(events, []);
+  serviceWorker.controller = { scriptURL: 'service-worker.js?v=2' };
+  serviceWorker.controllerchange();
+  serviceWorker.controllerchange();
+  assert.deepEqual(events, ['mark', 'reload']);
+});
