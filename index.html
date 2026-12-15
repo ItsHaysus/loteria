@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#f5f0e6" />
   <meta name="color-scheme" content="light dark" />
-  <meta name="pwa-version" content="1.5.27" />
+  <meta name="pwa-version" content="1.5.28" />
   <meta name="google-adsense-account" content="ca-pub-1882589855316653" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -60,7 +60,7 @@
       });
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=1.5.27" />
+  <link rel="stylesheet" href="styles.css?v=1.5.28" />
   <script src="google-analytics.js?v=1.5.26" defer></script>
 </head>
 <body>
@@ -109,6 +109,10 @@
         <section class="dealt-section" aria-labelledby="dealt-heading">
           <div class="dealt-header">
             <h2 id="dealt-heading">Repartidas</h2>
+            <div id="dealt-pagination" class="dealt-pagination" hidden>
+              <button id="btn-dealt-newer" class="btn" type="button" aria-label="Cartas más recientes" aria-controls="dealt-strip" aria-disabled="true">‹</button>
+              <button id="btn-dealt-older" class="btn" type="button" aria-label="Cartas anteriores" aria-controls="dealt-strip" aria-disabled="true">›</button>
+            </div>
             <span id="remaining-label" aria-live="polite">Restantes: —</span>
           </div>
           <div id="dealt-strip" class="dealt-strip" aria-live="polite"></div>
@@ -284,7 +288,7 @@
       }
 
       // Load gameplay dependencies in order, and only in allowed launch contexts.
-      for (const src of ['ai-clue.js?v=1.4.4', 'voice-pause.js?v=1.5.14', 'game-ads.js?v=1.5.27', 'script.js?v=1.5.27']) {
+      for (const src of ['ai-clue.js?v=1.4.4', 'voice-pause.js?v=1.5.14', 'game-ads.js?v=1.5.27', 'script.js?v=1.5.28']) {
         const script = document.createElement('script');
         script.async = false;
         script.src = src;
