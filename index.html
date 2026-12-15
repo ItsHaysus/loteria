@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#f5f0e6" />
   <meta name="color-scheme" content="light dark" />
-  <meta name="pwa-version" content="1.5.25" />
+  <meta name="pwa-version" content="1.5.26" />
   <meta name="google-adsense-account" content="ca-pub-1882589855316653" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -60,13 +60,14 @@
       });
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=1.5.25" />
+  <link rel="stylesheet" href="styles.css?v=1.5.26" />
+  <script src="google-analytics.js?v=1.5.26" defer></script>
 </head>
 <body>
   <main id="install-guide" class="install-guide" aria-labelledby="install-heading">
     <div class="brand">
       <img src="icons/icon-192.png" alt="" width="40" height="40" />
-      <h1 id="install-heading">Instala Lotería</h1>
+      <h1 id="install-heading" tabindex="-1">Instala Lotería</h1>
     </div>
     <p>En iPhone o iPad, abre este enlace en Safari y sigue estos pasos.</p>
     <ol>
@@ -84,7 +85,7 @@
     <header id="game-header" class="topbar">
       <div class="brand">
         <img src="icons/icon-192.png" alt="" width="40" height="40" />
-        <h1>Lotería</h1>
+        <h1 tabindex="-1">Lotería</h1>
       </div>
       <nav class="topbar-actions" aria-label="Opciones del juego">
         <button id="btn-support" class="btn btn-support" type="button" aria-label="Apoyar en Ko-fi" hidden>Apoyar</button>
@@ -186,6 +187,16 @@
         </div>
       </section>
 
+      <section class="settings-panel" id="privacy-settings" aria-labelledby="privacy-heading" data-analytics-preferences hidden>
+        <h2 id="privacy-heading">Privacidad</h2>
+        <p data-analytics-status role="status">Analítica desactivada.</p>
+        <div class="privacy-actions">
+          <button class="btn" type="button" data-analytics-choice="granted">Activar analítica</button>
+          <button class="btn" type="button" data-analytics-choice="denied">Desactivar analítica</button>
+        </div>
+        <a class="privacy-link" href="privacy.html">Política de privacidad</a>
+      </section>
+
       <section class="settings-panel" aria-labelledby="sound-heading">
         <h2 id="sound-heading">Sonido y voz</h2>
         <div class="settings-field">
@@ -217,7 +228,17 @@
   <section id="site-intro" class="site-intro" aria-labelledby="site-intro-heading">
     <h1 id="site-intro-heading">Juega Lotería Mexicana Online Gratis</h1>
     <p>Disfruta el clásico juego de lotería mexicana en tu navegador. Elige un diseño de cartas y una voz, juega a tu ritmo y continúa sin conexión después de cargar los recursos.</p>
+    <p><a class="privacy-link" href="privacy.html">Política de privacidad</a></p>
   </section>
+
+  <aside class="analytics-notice" id="analytics-notice" aria-labelledby="analytics-heading" hidden>
+    <h2 id="analytics-heading">Analítica opcional</h2>
+    <p>Google Analytics nos ayuda a saber cómo se usa Lotería. Puedes jugar con cualquier opción. <a class="privacy-link" href="privacy.html">Política de privacidad</a></p>
+    <div class="privacy-actions">
+      <button class="btn" type="button" data-analytics-choice="denied">Rechazar</button>
+      <button class="btn" type="button" data-analytics-choice="granted">Aceptar</button>
+    </div>
+  </aside>
 
   <script id="game-launch">
     (() => {
@@ -246,7 +267,7 @@
       }
 
       // Load gameplay dependencies in order, and only in allowed launch contexts.
-      for (const src of ['ai-clue.js?v=1.4.4', 'voice-pause.js?v=1.5.14', 'google-analytics.js?v=1.5.23', 'game-ads.js?v=1.5.25', 'script.js?v=1.5.25']) {
+      for (const src of ['ai-clue.js?v=1.4.4', 'voice-pause.js?v=1.5.14', 'game-ads.js?v=1.5.25', 'script.js?v=1.5.25']) {
         const script = document.createElement('script');
         script.async = false;
         script.src = src;
@@ -260,10 +281,14 @@
 
     // Register the service worker for the HTTPS-hosted PWA.
     if ('serviceWorker' in navigator) {
+      let currentWorker = navigator.serviceWorker.controller;
       let refreshingForUpdate = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (!refreshingForUpdate) {
+        const previousWorker = currentWorker;
+        currentWorker = navigator.serviceWorker.controller;
+        if (previousWorker && currentWorker && !refreshingForUpdate) {
           refreshingForUpdate = true;
+          window.LoteriaAnalytics?.prepareForUpdateReload?.();
           window.location.reload();
         }
       });

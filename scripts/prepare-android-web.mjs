@@ -28,16 +28,19 @@ for (const file of webFiles) {
 
 const htmlPath = join(webDir, 'index.html');
 const html = readFileSync(htmlPath, 'utf8');
-// The native builds do not include the web ad provider or the Ko-fi unlock.
+// Remove the web-only ads, support controls, and Analytics consent UI.
 writeFileSync(htmlPath, html
   .replace(/<section id="site-intro"[\s\S]*?<\/section>\n\s*/, '')
+  .replace(/<script src="google-analytics\.js\?v=[\d.]+" defer><\/script>\n\s*/, '')
+  .replace(/<section class="settings-panel" id="privacy-settings"[\s\S]*?<\/section>\n\s*/, '')
+  .replace(/<aside class="analytics-notice"[\s\S]*?<\/aside>\n\s*/, '')
   .replace(/<button id="btn-support"[^>]*>[^<]*<\/button>\n\s*/, '')
   .replace(/<section id="support-settings"[\s\S]*?<\/section>\n\n    /, '')
-  .replace(/'google-analytics\.js\?v=[\d.]+', /, '')
   .replace(/'game-ads\.js\?v=[\d.]+', /, ''));
 const workerPath = join(webDir, 'service-worker.js');
 const worker = readFileSync(workerPath, 'utf8');
 writeFileSync(workerPath, worker
+  .replace("  './privacy.html',\n", '')
   .replace(/^  '\.\/google-analytics\.js\?v=[\d.]+',\n/m, '')
   .replace(/^  '\.\/game-ads\.js\?v=[\d.]+',\n/m, ''));
 

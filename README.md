@@ -4,9 +4,9 @@ The normal application is an installable PWA. Docker, Kubernetes, and AI are ret
 
 ## Google Analytics
 
-The GA4 web stream measures the hosted game at `https://itshaysus.github.io/loteria/`. Its tag is limited to that HTTPS host and app path; the Android and iOS staging process removes it. GA4 Enhanced Measurement is configured in the Analytics property, and the game sends `game_start`, `game_complete`, and artwork/caller preference changes without sending card names, microphone data, or AI clue text. Analytics requires a network connection and does not affect offline gameplay.
+The GA4 web stream measures the hosted game at `https://itshaysus.github.io/loteria/`, including the iPhone and iPad installation guide. Analytics starts only when a visitor opts in. They can change that choice through **Ajustes → Privacidad** or the [privacy policy](https://itshaysus.github.io/loteria/privacy.html). The policy page manages the preference without loading GA4 itself. Native iOS and Android builds skip the tag and analytics controls.
 
-Publish a privacy policy that describes Google Analytics data collection before deploying the tag. The app URL is not itself a privacy policy.
+The game sends a pageview, `game_start`, `game_complete`, and artwork or caller preference changes after consent. It passes `utm_source`, `utm_medium`, `utm_campaign`, and `utm_id` as campaign fields when their values are letters, numbers, spaces, dots, underscores, or hyphens. Other query parameters and URL fragments are omitted. Automatic service-worker update reloads skip a pageview when the previous page already sent one.
 
 ## Search visibility
 
