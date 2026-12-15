@@ -4,6 +4,8 @@
 !script.js
 !ai-clue.js
 !voice-pause.js
+!game-ads.js
+!ads.txt
 !service-worker.js
 !manifest.json
 !manifest.webmanifest

@@ -8,8 +8,9 @@ const pendingAssets = new Map();
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=1.5.17',
-  './script.js?v=1.5.19',
+  './styles.css?v=1.5.20',
+  './script.js?v=1.5.20',
+  './game-ads.js?v=1.5.20',
   './ai-clue.js?v=1.4.4',
   './voice-pause.js?v=1.5.14',
   './audio/callers.json',
