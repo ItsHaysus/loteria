@@ -18,6 +18,14 @@ const scenarios = [
 ];
 
 test('the HTML shows the install guide and hides gameplay before scripts run', () => {
+  assert.match(html, /<meta name="pwa-version" content="1\.5\.24" \/>/);
+  assert.match(html, /<title>Lotería Mexicana Online Gratis \| Lotería<\/title>/);
+  assert.match(html, /<meta name="description" content="Juega lotería mexicana gratis en línea\./);
+  assert.match(html, /<link rel="canonical" href="https:\/\/itshaysus\.github\.io\/loteria\/" \/>/);
+  assert.match(html, /<meta property="og:image" content="https:\/\/itshaysus\.github\.io\/loteria\/icons\/icon-512\.png" \/>/);
+  assert.match(html, /<meta name="twitter:card" content="summary" \/>/);
+  assert.match(html, /<section id="site-intro"[^>]*>/);
+  assert.doesNotMatch(html, /<section id="site-intro"[^>]*\shidden/);
   assert.match(html, /<main id="install-guide"[^>]*>/);
   assert.doesNotMatch(html, /<main id="install-guide"[^>]*\shidden/);
   for (const id of ['game-header', 'game-main', 'settings-screen', 'pwa-version']) {
@@ -29,6 +37,7 @@ test('the HTML shows the install guide and hides gameplay before scripts run', (
 for (const { name, gated = false, contained = false, iphoneHomeScreen = false, displayMode = 'browser', ...navigator } of scenarios) {
   test(name, () => {
     const elements = {
+      'site-intro': { hidden: false },
       'install-guide': { hidden: false },
       'game-header': { hidden: true },
       'game-main': { hidden: true },
@@ -54,6 +63,7 @@ for (const { name, gated = false, contained = false, iphoneHomeScreen = false, d
 
     assert.equal(classes.has('iphone-home-screen'), iphoneHomeScreen);
     assert.match(viewport.content, contained ? /viewport-fit=contain$/ : /viewport-fit=cover$/);
+    assert.equal(elements['site-intro'].hidden, false);
     assert.equal(elements['install-guide'].hidden, !gated);
     for (const id of ['game-header', 'game-main', 'pwa-version']) {
       assert.equal(elements[id].hidden, gated);
