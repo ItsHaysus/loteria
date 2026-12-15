@@ -606,6 +606,7 @@ function startTicker(){
   if (remaining.length === 0) {
     started = false;
     paused = false;
+    trackAnalytics('game_complete');
     updatePlayButton();
     return;
   }
@@ -667,6 +668,7 @@ function beginGame(){
   started = true;
   if (remaining.length !== fullDeck.length) remaining = shuffleDeck();
   dealt = [];
+  trackAnalytics('game_start');
   showPlaceholder('cardsPlaceholder');
   dealtStrip.innerHTML = '';
   updateLabels();
@@ -726,6 +728,10 @@ async function dealOne(){
 
 function syncGameAds(){
   gameAds?.setPlaying(started && !paused && settingsScreen.hidden);
+}
+
+function trackAnalytics(name, parameters){
+  window.LoteriaAnalytics?.track(name, parameters);
 }
 
 function updatePlayButton(){
@@ -808,6 +814,7 @@ deckSelect.addEventListener('change', () => {
   } catch (error) {
     console.warn('Could not save deck artwork preference:', error);
   }
+  trackAnalytics('preference_change', { preference: 'deck_art', value: deckSelect.value });
   renderDeckArtwork();
   preloadUpcomingCards();
   void preloadDeck();
@@ -819,6 +826,7 @@ callerSelect.addEventListener('change', () => {
   } catch (error) {
     console.warn('[audio] Could not save caller preference:', error);
   }
+  trackAnalytics('preference_change', { preference: 'caller', value: callerSelect.value });
   updateCallerStatus();
 });
 

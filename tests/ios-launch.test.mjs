@@ -58,7 +58,7 @@ for (const { name, gated = false, contained = false, iphoneHomeScreen = false, d
     for (const id of ['game-header', 'game-main', 'pwa-version']) {
       assert.equal(elements[id].hidden, gated);
     }
-    assert.deepEqual(scripts.map(script => script.src.split('?')[0]), gated ? [] : ['ai-clue.js', 'voice-pause.js', 'game-ads.js', 'script.js']);
+    assert.deepEqual(scripts.map(script => script.src.split('?')[0]), gated ? [] : ['ai-clue.js', 'voice-pause.js', 'google-analytics.js', 'game-ads.js', 'script.js']);
     assert.ok(scripts.every(script => script.async === false));
   });
 }

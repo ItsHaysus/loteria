@@ -9,8 +9,9 @@ test('a new service-worker version gets a fresh cache and removes prior app cach
   const listeners = new Map();
   const openedCaches = [];
   const deletedCaches = [];
+  let precachedAssets = [];
   let claimed = false;
-  const cache = { addAll: async () => {} };
+  const cache = { addAll: async assets => { precachedAssets = assets; } };
   const self = {
     location: { href: 'https://example.test/service-worker.js?v=1.5.3' },
     addEventListener: (name, listener) => listeners.set(name, listener),
@@ -40,6 +41,7 @@ test('a new service-worker version gets a fresh cache and removes prior app cach
   await activatePromise;
 
   assert.deepEqual(openedCaches, ['card-dealer-1.5.3']);
+  assert.ok(precachedAssets.includes('./google-analytics.js?v=1.5.23'));
   assert.deepEqual(deletedCaches, ['card-dealer-v32', 'card-dealer-1.5.2']);
   assert.equal(claimed, true);
 });
