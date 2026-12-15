@@ -210,7 +210,9 @@ function loadPreferences(){
 
 function getCardArtUrl(card, artwork){
   if (artwork === 'classic') return card;
-  return `./Cards/${artwork}/${encodeURIComponent(getFileNameFromSrc(card))}`;
+  const fileName = getFileNameFromSrc(card);
+  const artworkFile = artwork === 'dibujado-a-mano' ? fileName.replace(/\.webp$/, '.jpg') : fileName;
+  return `./Cards/${artwork}/${encodeURIComponent(artworkFile)}`;
 }
 
 function createCardFrame(card){

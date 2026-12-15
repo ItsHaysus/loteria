@@ -12,9 +12,11 @@ for (const file of deck) {
   if (typeof file !== 'string' || !/^[^/\\]+\.webp$/.test(file)) {
     throw new Error(`Invalid card filename: ${file}`);
   }
-  const clip = `${file.slice(0, -5)}.mp3`;
+  const name = file.slice(0, -5);
+  const clip = `${name}.mp3`;
   cardClips.push(clip);
-  assets.push(...artworkDirectories.map(directory => `${directory}/${file}`), `audio/${clip}`);
+  assets.push(...artworkDirectories.map(directory => `${directory}/${file}`),
+    `Cards/dibujado-a-mano/${name}.jpg`, `audio/${clip}`);
 }
 
 const approved = JSON.parse(await readFile(new URL('../audio/callers.json', import.meta.url), 'utf8'));
