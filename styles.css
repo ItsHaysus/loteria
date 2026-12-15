@@ -60,6 +60,11 @@ html {
 
 .game-enabled img { -webkit-user-drag: none; }
 
+html:has(#game-screen:not([hidden])) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
@@ -170,6 +175,7 @@ h1 {
   line-height: 1.55;
 }
 
+#game-screen:not([hidden]) ~ .site-intro,
 #support-screen:not([hidden]) ~ .site-intro { display: none; }
 
 .install-guide .brand { margin-block-end: 1rem; }
@@ -244,13 +250,16 @@ h1 {
 }
 
 .game-screen {
-  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
   min-width: 0;
+  height: 100vh;
+  height: 100dvh;
+  touch-action: none;
 }
 
 .topbar {
+  flex: 0 0 auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -274,7 +283,8 @@ h1 {
 .topbar-actions .btn { font-size: .875rem; }
 
 .play-layout {
-  flex: 1 0 auto;
+  flex: 1 1 0;
+  min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   padding-block-end: calc(15px + var(--safe-bottom));
@@ -282,7 +292,7 @@ h1 {
 
 .main {
   display: grid;
-  grid-template: "stage" minmax(180px, 1fr) "dealt" auto "controls" auto / minmax(0, 1fr);
+  grid-template: "stage" minmax(0, 1fr) "dealt" auto "controls" auto / minmax(0, 1fr);
   gap: 10px;
   min-width: 0;
 }
@@ -422,7 +432,7 @@ h1 {
   display: grid;
   gap: 8px;
   max-height: 100%;
-  overflow: auto;
+  overflow: clip;
   padding: 10px;
 }
 
@@ -459,6 +469,10 @@ h1 {
 
 .dealt-header h2 { font-size: .88rem; }
 
+.dealt-pagination { display: flex; gap: 4px; }
+.dealt-pagination .btn { padding: 0; font-size: 1.2rem; }
+.dealt-pagination .btn[aria-disabled="true"] { cursor: default; opacity: .58; }
+
 #remaining-label {
   color: var(--muted);
   font-size: .78rem;
@@ -467,22 +481,26 @@ h1 {
 }
 
 .dealt-strip {
-  display: flex;
+  --dealt-rows: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(4.8rem, 100%), 1fr));
+  justify-items: center;
   min-height: 48px;
   gap: 6px;
-  overflow-x: auto;
+  overflow: clip;
   padding: 1px 1px 3px;
-  overscroll-behavior-inline: contain;
 }
 
 .dealt-strip:empty::before {
   content: "Aún no hay cartas";
+  grid-column: 1 / -1;
+  justify-self: start;
   align-self: center;
   color: var(--muted);
   font-size: .82rem;
 }
 
-.dealt-strip .card-frame { flex: 0 0 auto; }
+.dealt-strip .card-frame { min-width: 0; }
 
 .dealt-strip img {
   display: block;
@@ -668,7 +686,6 @@ h1 {
   .main {
     grid-template: "stage dealt" minmax(0, 1fr) "stage controls" auto /
       minmax(0, 1.55fr) minmax(170px, 1fr);
-    min-height: 232px;
     gap: 8px 12px;
   }
 
@@ -686,10 +703,6 @@ h1 {
 }
 
 @media (min-width: 720px) and (min-height: 610px) {
-  .game-screen { height: 100vh; height: 100dvh; }
-  .topbar { flex: 0 0 auto; }
-  .play-layout { flex: 1 1 0; min-height: 0; }
-
   .main {
     grid-template: "stage controls" auto "stage dealt" minmax(0, 1fr) /
       minmax(0, 1.85fr) minmax(230px, 1fr);
@@ -707,18 +720,14 @@ h1 {
   }
 
   .dealt-strip {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+    --dealt-rows: 2;
     align-content: start;
-    justify-items: center;
     gap: 8px;
     flex: 1;
     min-height: 0;
-    overflow: auto;
-    overscroll-behavior-block: contain;
   }
 
-  .dealt-strip:empty::before { grid-column: 1 / -1; padding-block: 14px; }
+  .dealt-strip:empty::before { padding-block: 14px; }
 }
 
 @media (any-pointer: coarse) and (min-height: 521px) {

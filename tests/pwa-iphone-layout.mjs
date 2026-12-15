@@ -539,6 +539,42 @@ async function verifyCallerVoices(context) {
   console.log('Caller availability, preview, fallback, restart, and persistence passed');
 }
 
+async function verifyGameScrollLock(context) {
+  await bidi('browsingContext.setViewport', { context, viewport: { width: 320, height: 667 } });
+  await bidi('browsingContext.navigate', { context, url: appUrl, wait: 'complete' });
+  await waitFor('!btnStart.disabled && dealtPageSize > 1', 'The no-scroll game did not initialize');
+  const canReview = await execute(`
+    announce = () => {};
+    delayMs = 60000;
+    btnStart.click();
+    for (let i = 0; i < fullDeck.length; i++) dealOne();
+    const visibleCards = () => [...dealtStrip.querySelectorAll('img')].map(image => image.src);
+    const expected = dealt.slice(0, -1).reverse().map(card => new URL(card, location.href).href);
+    const seen = visibleCards();
+    const firstPage = [...seen];
+    for (let i = dealtPageSize; i < expected.length; i += dealtPageSize) {
+      btnDealtOlder.click();
+      seen.push(...visibleCards());
+    }
+    const reachedEnd = btnDealtOlder.getAttribute('aria-disabled') === 'true';
+    for (let i = dealtPageSize; i < expected.length; i += dealtPageSize) btnDealtNewer.click();
+    const root = document.documentElement;
+    return reachedEnd && seen.join() === expected.join() && visibleCards().join() === firstPage.join()
+      && getComputedStyle(root).overflowY === 'hidden' && getComputedStyle(gameScreen).touchAction === 'none'
+      && getComputedStyle(dealtStrip).overflowX === 'clip'
+      && root.scrollHeight === innerHeight && root.scrollWidth === innerWidth
+      && btnStart.getBoundingClientRect().bottom <= innerHeight;
+  `);
+  if (!canReview) throw new Error('The game scrolled or some dealt cards could not be reviewed');
+  await execute('btnSettings.click()');
+  if (!await execute("return getComputedStyle(document.documentElement).overflowY === 'visible'")) {
+    throw new Error('The game scroll lock carried over to Ajustes');
+  }
+  await execute('btnCloseSettings.click()');
+  await waitFor('!gameScreen.hidden', 'The game did not reopen after checking Ajustes');
+  console.log('Game scroll lock, full dealt-card history, and Settings scrolling passed');
+}
+
 const tree = await bidi('browsingContext.getTree', {});
 const context = tree.contexts[0].context;
 const outputDir = '/tmp/loteria-iphone-layouts';
@@ -551,6 +587,7 @@ try {
   await verifySettings(context);
   await verifyDeckArtwork(context);
   await verifyCallerVoices(context);
+  await verifyGameScrollLock(context);
   for (const device of devices.flatMap(device =>
     ['light', 'dark'].map(theme => ({ ...device, theme }))
   )) {

@@ -71,12 +71,17 @@ const cardContent    = document.getElementById('card-content');
 const clueContent    = document.getElementById('clue-content');
 const gameStatus     = document.getElementById('game-status');
 const dealtStrip     = document.getElementById('dealt-strip');
+const dealtPagination = document.getElementById('dealt-pagination');
+const btnDealtNewer = document.getElementById('btn-dealt-newer');
+const btnDealtOlder = document.getElementById('btn-dealt-older');
 const deckPreview    = document.getElementById('deck-preview');
 
 // State
 let fullDeck = [];     // array of image URLs
 let remaining = [];    // undealt
 let dealt = [];        // dealt history
+let dealtPage = 0;
+let dealtPageSize = 1;
 let delayMs = DEFAULT_DELAY_MS;
 let paused = false;
 let pauseReason = 'paused';
@@ -225,7 +230,7 @@ function renderDeckArtwork(){
   const current = dealt.at(-1);
   if (!current) return;
   cardContent.replaceChildren(createCardFrame(current));
-  dealtStrip.replaceChildren(...dealt.slice(0, -1).reverse().map(createCardFrame));
+  renderDealtPage();
 }
 
 function showPlaceholder(key, values = {}){
@@ -569,16 +574,38 @@ function stopCaller(){
   controller?.abort();
 }
 
-// Add to dealt strip
-function appendDealt(src){
-  dealtStrip.prepend(createCardFrame(src));
-  resetDealtScroll();
+function renderDealtPage(){
+  const total = Math.max(0, dealt.length - 1);
+  const end = total - dealtPage * dealtPageSize;
+  const start = Math.max(0, end - dealtPageSize);
+  dealtStrip.replaceChildren(...dealt.slice(start, end).reverse().map(createCardFrame));
+  dealtPagination.hidden = total <= dealtPageSize;
+  btnDealtNewer.setAttribute('aria-disabled', String(dealtPage === 0));
+  btnDealtOlder.setAttribute('aria-disabled', String(start === 0));
 }
 
-function resetDealtScroll(){
-  dealtStrip.scrollTop = 0;
-  dealtStrip.scrollLeft = 0;
+function updateDealtPageSize(){
+  if (dealtStrip.clientWidth === 0) return;
+  const style = getComputedStyle(dealtStrip);
+  const columns = style.gridTemplateColumns.split(' ').length;
+  const pageSize = columns * Number(style.getPropertyValue('--dealt-rows'));
+  if (pageSize === dealtPageSize) return;
+  dealtPage = Math.floor(dealtPage * dealtPageSize / pageSize);
+  dealtPageSize = pageSize;
+  renderDealtPage();
 }
+
+new ResizeObserver(updateDealtPageSize).observe(dealtStrip);
+btnDealtNewer.addEventListener('click', () => {
+  if (dealtPage === 0) return;
+  dealtPage--;
+  renderDealtPage();
+});
+btnDealtOlder.addEventListener('click', () => {
+  if ((dealtPage + 1) * dealtPageSize >= dealt.length - 1) return;
+  dealtPage++;
+  renderDealtPage();
+});
 
 // Stop ticker
 function stopTicker(){
@@ -656,9 +683,10 @@ function beginGame(){
   started = true;
   if (remaining.length !== fullDeck.length) remaining = shuffleDeck();
   dealt = [];
+  dealtPage = 0;
   trackAnalytics('game_start');
   showPlaceholder('cardsPlaceholder');
-  dealtStrip.innerHTML = '';
+  renderDealtPage();
   updateLabels();
   updatePlayButton();
   unlockVoiceForSafari();
@@ -670,10 +698,9 @@ function beginGame(){
 function revealNextCard(){
   const card = remaining.shift();
   preloadUpcomingCards();
-  if (dealt.length > 0) {
-    appendDealt(dealt[dealt.length - 1]);
-  }
   dealt.push(card);
+  dealtPage = 0;
+  renderDealtPage();
   updateLabels();
   showCurrentCard(card);
 }
@@ -984,7 +1011,6 @@ async function loadCardMetadata(){
   dealt = [];
   updateLabels();
   showPlaceholder('startPlaceholder');
-  dealtStrip.innerHTML = '';
   btnStart.disabled = false;
   btnRestart.disabled = false;
   await loadCardMetadata();
