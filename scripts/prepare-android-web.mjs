@@ -31,10 +31,13 @@ const html = readFileSync(htmlPath, 'utf8');
 // The native builds do not include the web ad provider or the Ko-fi unlock.
 writeFileSync(htmlPath, html
   .replace(/<section id="support-settings"[\s\S]*?<\/section>\n\n    /, '')
+  .replace(/'google-analytics\.js\?v=[\d.]+', /, '')
   .replace(/'game-ads\.js\?v=[\d.]+', /, ''));
 const workerPath = join(webDir, 'service-worker.js');
 const worker = readFileSync(workerPath, 'utf8');
-writeFileSync(workerPath, worker.replace(/^  '\.\/game-ads\.js\?v=[\d.]+',\n/m, ''));
+writeFileSync(workerPath, worker
+  .replace(/^  '\.\/google-analytics\.js\?v=[\d.]+',\n/m, '')
+  .replace(/^  '\.\/game-ads\.js\?v=[\d.]+',\n/m, ''));
 
 for (const directory of webDirectories) {
   cpSync(join(projectRoot, directory), join(webDir, directory), { recursive: true });

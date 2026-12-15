@@ -2,6 +2,12 @@
 
 The normal application is an installable PWA. Docker, Kubernetes, and AI are retained as developer tooling and are inactive at the normal app URL.
 
+## Google Analytics
+
+The GA4 web stream measures the hosted game at `https://itshaysus.github.io/loteria/`. Its tag is limited to that HTTPS host and app path; the Android and iOS staging process removes it. GA4 Enhanced Measurement is configured in the Analytics property, and the game sends `game_start`, `game_complete`, and artwork/caller preference changes without sending card names, microphone data, or AI clue text. Analytics requires a network connection and does not affect offline gameplay.
+
+Publish a privacy policy that describes Google Analytics data collection before deploying the tag. The app URL is not itself a privacy policy.
+
 ## Production hosting on Cloudflare
 
 Production is a Cloudflare Worker named `loteria` serving static assets. Cloudflare should connect to the `ItsHaysus/loteria` GitHub repository with `master` as its production branch. There is no build step; the deploy command is `npx wrangler deploy` from the repository root.
