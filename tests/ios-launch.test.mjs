@@ -20,7 +20,7 @@ const scenarios = [
 ];
 
 test('the HTML shows the install guide and hides gameplay before scripts run', () => {
-  assert.match(html, /<meta name="pwa-version" content="1\.5\.28" \/>/);
+  assert.match(html, /<meta name="pwa-version" content="1\.5\.29" \/>/);
   assert.match(html, /<title>Lotería Mexicana Online Gratis \| Lotería<\/title>/);
   assert.match(html, /<meta name="description" content="Juega lotería mexicana gratis en línea\./);
   assert.match(html, /<link rel="canonical" href="https:\/\/itshaysus\.github\.io\/loteria\/" \/>/);
@@ -78,7 +78,7 @@ for (const { name, gated = false, contained = false, iphoneHomeScreen = false, d
     for (const id of ['game-screen', 'pwa-version']) {
       assert.equal(elements[id].hidden, gated);
     }
-    assert.deepEqual(scripts.map(script => script.src.split('?')[0]), gated ? [] : ['ai-clue.js', 'voice-pause.js', 'game-ads.js', 'script.js']);
+    assert.deepEqual(scripts.map(script => script.src.split('?')[0]), gated ? [] : ['ai-clue.js', 'voice-pause.js', 'support.js', 'script.js']);
     assert.ok(scripts.every(script => script.async === false));
 
     const dispatch = (type, properties = {}) => document.dispatchEvent(
@@ -112,7 +112,7 @@ test('the service worker reloads only for updates and marks the reload first', (
   };
   runInNewContext(workerScript, {
     navigator: { serviceWorker },
-    document: { querySelector: () => ({ content: '1.5.28' }), getElementById: () => ({}) },
+    document: { querySelector: () => ({ content: '1.5.29' }), getElementById: () => ({}) },
     window: {
       addEventListener() {},
       LoteriaAnalytics: { prepareForUpdateReload: () => events.push('mark') },

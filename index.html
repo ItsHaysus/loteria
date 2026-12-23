@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#f5f0e6" />
   <meta name="color-scheme" content="light dark" />
-  <meta name="pwa-version" content="1.5.28" />
+  <meta name="pwa-version" content="1.5.29" />
   <meta name="google-adsense-account" content="ca-pub-1882589855316653" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -60,7 +60,7 @@
       });
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=1.5.28" />
+  <link rel="stylesheet" href="styles.css?v=1.5.29" />
   <script src="google-analytics.js?v=1.5.26" defer></script>
 </head>
 <body>
@@ -88,6 +88,7 @@
         <h1 tabindex="-1">Lotería</h1>
       </div>
       <nav class="topbar-actions" aria-label="Opciones del juego">
+        <a id="game-guide-link" class="btn btn-link" href="guia.html">Guía</a>
         <button id="btn-support" class="btn btn-support" type="button" aria-label="Apoyar en Ko-fi" hidden>Apoyar</button>
         <button id="btn-settings" class="btn" type="button">Ajustes</button>
       </nav>
@@ -131,10 +132,6 @@
           <button id="btn-ai" class="btn" aria-pressed="false" title="Activar pistas opcionales de IA" hidden>Pistas de IA: desactivadas</button>
         </div>
       </main>
-      <aside id="game-ad-banner" class="game-ad-banner" aria-label="Publicidad"
-        data-ad-host="itshaysus.github.io" data-ad-slot="8820504072" hidden>
-        <p class="ad-label" aria-hidden="true">Publicidad</p>
-      </aside>
     </div>
     <span id="pwa-version" class="version-watermark" aria-label="Versión de la PWA" hidden></span>
   </div>
@@ -157,8 +154,8 @@
     </header>
     <div class="settings-panel support-panel">
       <div class="support-controls">
-        <a class="btn btn-primary" href="https://ko-fi.com/itshaysus" target="_blank" rel="noopener noreferrer">Invítame un café en Ko-fi</a>
-        <button id="btn-supporter" class="btn" type="button">Ya aporté, desactivar anuncios</button>
+        <a class="btn btn-primary btn-link" href="https://ko-fi.com/itshaysus" target="_blank" rel="noopener noreferrer">Invítame un café en Ko-fi</a>
+        <button id="btn-supporter" class="btn" type="button">Ya aporté, ocultar anuncios de la guía</button>
       </div>
       <p id="support-status" role="status" tabindex="-1"></p>
     </div>
@@ -233,7 +230,8 @@
 
   <section id="site-intro" class="site-intro" aria-labelledby="site-intro-heading">
     <h1 id="site-intro-heading">Juega Lotería Mexicana Online Gratis</h1>
-    <p>Disfruta el clásico juego de lotería mexicana en tu navegador. Elige un diseño de cartas y una voz, juega a tu ritmo y continúa sin conexión después de cargar los recursos.</p>
+    <p>Usa Lotería como cantor para una partida con cartones impresos. El juego muestra y anuncia una carta a la vez, guarda las repartidas para comprobar el cartón y te deja ajustar el ritmo.</p>
+    <p><a class="privacy-link" href="guia.html">Guía de cartas y accesibilidad</a></p>
     <p><a class="privacy-link" href="privacy.html">Política de privacidad</a></p>
   </section>
 
@@ -288,7 +286,7 @@
       }
 
       // Load gameplay dependencies in order, and only in allowed launch contexts.
-      for (const src of ['ai-clue.js?v=1.4.4', 'voice-pause.js?v=1.5.14', 'game-ads.js?v=1.5.27', 'script.js?v=1.5.28']) {
+      for (const src of ['ai-clue.js?v=1.4.4', 'voice-pause.js?v=1.5.14', 'support.js?v=1.5.29', 'script.js?v=1.5.29']) {
         const script = document.createElement('script');
         script.async = false;
         script.src = src;

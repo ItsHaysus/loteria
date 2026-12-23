@@ -1,10 +1,14 @@
 *
 !index.html
+!guia.html
+!privacy.html
 !styles.css
 !script.js
 !ai-clue.js
 !voice-pause.js
-!game-ads.js
+!google-analytics.js
+!guide-ads.js
+!support.js
 !ads.txt
 !service-worker.js
 !manifest.json

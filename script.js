@@ -46,7 +46,6 @@ const callerStatus = document.getElementById('caller-status');
 let loadingCallerPacks = false;
 const gameScreen = document.getElementById('game-screen');
 const gameMain = document.getElementById('game-main');
-const gameAds = window.LoteriaAds;
 const TEXT = {
   start: 'Iniciar', pause: 'Pausar', resume: 'Continuar', playAgain: 'Nueva partida',
   paused: 'Pausado', finished: 'Mazo terminado',
@@ -741,10 +740,6 @@ async function dealOne(){
   if (pendingClue === clue) presentPendingClue();
 }
 
-function syncGameAds(){
-  gameAds?.setPlaying(started && !paused && !gameScreen.hidden);
-}
-
 function trackAnalytics(name, parameters){
   window.LoteriaAnalytics?.track(name, parameters);
 }
@@ -757,7 +752,6 @@ function updatePlayButton(){
   const status = paused ? t(pauseReason) : finished ? t('finished') : '';
   if (gameStatus.textContent !== status) gameStatus.textContent = status;
   gameMain.classList.toggle('round-finished', finished);
-  syncGameAds();
 }
 
 function restartGame(){
@@ -878,7 +872,6 @@ function syncPanel(){
   gameScreen.hidden = activePanel !== null;
   settingsScreen.hidden = activePanel !== settingsScreen;
   if (supportScreen) supportScreen.hidden = activePanel !== supportScreen;
-  syncGameAds();
 
   if (activePanel) {
     (activePanel === supportScreen ? supportHeading : settingsHeading).focus();

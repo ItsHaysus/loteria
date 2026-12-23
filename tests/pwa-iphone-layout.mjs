@@ -276,7 +276,6 @@ async function verifySettings(context) {
     document.getElementById('btn-supporter').click();
   `);
   await waitFor(`btnSupport.hidden && document.getElementById('btn-supporter').hidden
-    && document.getElementById('game-ad-banner').hidden
     && localStorage.getItem('loteria-kofi-supporter') === 'true'`, 'Dismissing ads did not hide Apoyar');
   await execute('btnCloseSupport.click()');
   await waitFor('supportScreen.hidden && document.activeElement === btnSettings',
