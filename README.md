@@ -10,7 +10,7 @@ The game sends a pageview, `game_start`, `game_complete`, and artwork or caller 
 
 ## Search visibility
 
-The public page sets its title, description, canonical URL, and social-sharing metadata in `index.html`. The visible introduction describes the game; it is hidden only in standalone app mode and removed from native app builds. The Google Search Console verification file must remain published at the project site root. Update the canonical and social URLs if the public site URL changes.
+The public page sets its title, description, canonical URL, and social-sharing metadata in `index.html`. The [Spanish card and accessibility guide](https://itshaysus.github.io/loteria/guia.html) is published as static HTML and linked from the game header and public introduction. The Google Search Console verification file must remain published at the project site root. Update the canonical and social URLs if the public site URL changes.
 
 ## Production hosting on Cloudflare
 
@@ -20,13 +20,11 @@ Production is a Cloudflare Worker named `loteria` serving static assets. Cloudfl
 
 ### Ko-fi and web ads
 
-**Apoyar** in the game header opens the Ko-fi link and the **Ya aporté, desactivar anuncios** button. Dismissing ads hides the banner and **Apoyar** in that browser. Clearing the site's data resets the preference.
+**Apoyar** in the game header opens the Ko-fi link and the **Ya aporté, ocultar anuncios de la guía** button. Marking that you've contributed hides the guide banner and **Apoyar** in that browser. Clearing the site's data resets the preference.
 
-Live banner ads require an approved AdSense site. Use the manual placement and turn off Auto ads for the game. Publish Google's authorized seller record at `/ads.txt` on the production root domain, publish the site's privacy policy, and configure consent messages in AdSense. [AdSense site approval](https://support.google.com/adsense/answer/7584263), [Google's privacy disclosures](https://support.google.com/publisherpolicies/answer/10437794), [AdSense consent messages](https://support.google.com/adsense/answer/7670013).
+Live banner ads require an approved AdSense site. Keep Auto ads off for `itshaysus.github.io` and use the manual guide placement. The portfolio repository publishes Google's authorized seller record at `https://itshaysus.github.io/ads.txt`. Configure the site's consent messages in AdSense before serving ads. [AdSense site approval](https://support.google.com/adsense/answer/7584263), [Auto ads settings](https://support.google.com/adsense/answer/9305577), [AdSense consent messages](https://support.google.com/adsense/answer/7670013).
 
-In `index.html`, the `google-adsense-account` meta tag supplies the publisher ID. `#game-ad-banner` has the responsive display unit ID in `data-ad-slot` and the AdSense site in `data-ad-host`. The current configuration limits ad requests to `https://itshaysus.github.io`.
-
-The banner is eligible during active play at viewport widths of 1280 CSS pixels or more. The game keeps working offline and when the ad script is blocked.
+The verification meta tag is in `index.html`. `guia.html` contains the single manual display unit, with its publisher and slot IDs in `data-ad-client` and `data-ad-slot`. `guide-ads.js` requests it on `https://itshaysus.github.io` at viewport widths of 1280 CSS pixels or more, when the guide is visible and online. The guide remains readable offline and when the ad script is blocked.
 
 ### Complete a pull request
 

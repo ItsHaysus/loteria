@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Cartas y accesibilidad en la lotería mexicana | Lotería</title>
+  <meta name="description" content="Aprende a distinguir cartas parecidas, elige un diseño y una voz para tu mesa, y usa el historial para comprobar un cartón." />
+  <link rel="canonical" href="https://itshaysus.github.io/loteria/guia.html" />
+  <link rel="icon" href="icons/loteria-icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css?v=1.5.29" />
+  <script>
+    (() => {
+      const system = matchMedia('(prefers-color-scheme: dark)');
+      let preference;
+      try { preference = localStorage.getItem('loteria-theme'); } catch {}
+      const apply = () => {
+        document.documentElement.dataset.theme = preference === 'dark' || (preference !== 'light' && system.matches)
+          ? 'dark' : 'light';
+      };
+      apply();
+      system.addEventListener('change', apply);
+    })();
+  </script>
+  <script src="guide-ads.js?v=1.5.29" defer></script>
+</head>
+<body>
+  <main class="guide-page">
+    <a href="./">Volver a Lotería</a>
+    <article>
+      <header>
+        <h1>Cartas y accesibilidad en la lotería mexicana</h1>
+        <p>Si alguien oye «La Luna» y marca «La Estrella», la partida se puede parar para revisar. Antes de llegar a ese punto, vale la pena probar cómo se ven y cómo suenan las cartas desde cada asiento. Esta guía ayuda a preparar el cantor para una mesa donde se juega de oído, a la vista o de las dos maneras.</p>
+      </header>
+
+      <section aria-labelledby="cartas-heading">
+        <h2 id="cartas-heading">Cómo distinguir cartas parecidas</h2>
+        <p>Las ilustraciones cambian de una edición a otra. Para comparar la pantalla con un cartón impreso, empieza por el nombre que anuncia el cantor y busca un rasgo de la figura que se reconozca en ambas versiones.</p>
+        <div class="guide-cards">
+          <figure>
+            <img src="Cards/accessible/La%20Luna.webp" alt="Luna creciente amarilla con una estrella pequeña" width="256" height="256" />
+            <figcaption>23 · La Luna</figcaption>
+          </figure>
+          <figure>
+            <img src="Cards/accessible/La%20Estrella.webp" alt="Estrella con cinco puntas" width="256" height="256" />
+            <figcaption>35 · La Estrella</figcaption>
+          </figure>
+          <figure>
+            <img src="Cards/accessible/El%20Sol.webp" alt="Sol rodeado de rayos" width="256" height="256" />
+            <figcaption>46 · El Sol</figcaption>
+          </figure>
+        </div>
+        <p>Fíjate en la silueta. La Luna tiene forma de creciente, La Estrella termina en puntas y El Sol tiene rayos alrededor. Con <strong>El Pájaro</strong> y <strong>El Cotorro</strong>, escucha el nombre completo. El pico curvo del cotorro ayuda cuando el color de las plumas cambia entre barajas.</p>
+        <p>Si juegan con cartones que traen solo dibujos, elijan dos figuras que se presten a confusión y señálenlas antes de empezar. Así todos pueden asociar esos dibujos con los nombres que oirán durante la partida.</p>
+      </section>
+
+      <section aria-labelledby="arte-heading">
+        <h2 id="arte-heading">Elige un arte que se vea desde la mesa</h2>
+        <p>En <strong>Ajustes → Apariencia → Arte de las cartas</strong>, el diseño <strong>Accesible</strong> combina un dibujo de alto contraste con un letrero grande en el juego. <strong>Clásico</strong> conserva el diseño numerado de la baraja. En <strong>Dibujado a mano (AI)</strong>, la ilustración cambia y la carta sigue anunciándose con el mismo nombre.</p>
+        <p>En el diseño Accesible, La Luna lleva una estrella pequeña al lado del creciente. Al comparar la carta con el cartón, busca la figura principal y confirma el nombre. Prueba el diseño desde el asiento más lejano. Si cuesta distinguir el contorno o leer el nombre, gira la pantalla hacia ese asiento y vuelve a probar.</p>
+      </section>
+
+      <section aria-labelledby="voz-heading">
+        <h2 id="voz-heading">Ajusta la voz y el tiempo entre cartas</h2>
+        <ol>
+          <li>En <strong>Ajustes → Sonido y voz</strong>, elige una voz disponible y usa <strong>Escuchar muestra</strong>. Escúchala desde donde se sentarán los jugadores y ajusta el volumen del dispositivo.</li>
+          <li>Haz una prueba con tres cartas. Pide a alguien que busque cada figura y ponga su ficha. Si la siguiente llamada empieza antes de que termine, pulsa <strong>+</strong> una o dos veces para dar más tiempo entre cartas.</li>
+          <li>Acuerden cómo pedir una pausa. Cualquier jugador puede decir «¡Buenas!» y quien lleva el dispositivo puede pulsar <strong>Pausar</strong>. En dispositivos compatibles, el micrófono opcional puede reconocer esa frase entre llamadas. Si hay ruido de fondo, deja el botón al alcance de quien lleva la partida.</li>
+        </ol>
+      </section>
+
+      <section aria-labelledby="repartidas-heading">
+        <h2 id="repartidas-heading">Revisa un cartón con las cartas repartidas</h2>
+        <p>Supón que se gana con una fila de cuatro y que alguien marca La Luna, El Gallo, La Estrella y El Sol. Pausa la partida y busca esas cuatro cartas en <strong>Repartidas</strong>. Si una no aparece en la primera página, usa la flecha de cartas anteriores hasta encontrarla o llegar al inicio de la ronda.</p>
+        <p>Si en el historial aparece La Luna pero falta La Estrella, revisen juntos qué dibujo se marcó y pulsen <strong>Continuar</strong> cuando la mesa esté lista. Si aparecen las cuatro, comprueben en el cartón que ocupan la fila acordada.</p>
+      </section>
+    </article>
+
+    <aside id="guide-ad" class="guide-ad" aria-label="Publicidad" hidden>
+      <p class="ad-label" aria-hidden="true">Publicidad</p>
+      <ins class="adsbygoogle" data-ad-client="ca-pub-1882589855316653" data-ad-slot="8820504072" data-ad-format="rectangle"></ins>
+    </aside>
+
+    <footer>
+      <a href="./">Abrir Lotería</a>
+      <a href="privacy.html">Política de privacidad</a>
+    </footer>
+  </main>
+</body>
+</html>

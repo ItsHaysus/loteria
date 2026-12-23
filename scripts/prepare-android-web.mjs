@@ -28,21 +28,24 @@ for (const file of webFiles) {
 
 const htmlPath = join(webDir, 'index.html');
 const html = readFileSync(htmlPath, 'utf8');
-// Remove the web-only ads, support controls, and Analytics consent UI.
+// Remove web-only links, support controls, and Analytics consent UI.
 writeFileSync(htmlPath, html
   .replace(/<section id="site-intro"[\s\S]*?<\/section>\n\s*/, '')
+  .replace(/<meta name="google-adsense-account"[^>]*>\n\s*/, '')
   .replace(/<script src="google-analytics\.js\?v=[\d.]+" defer><\/script>\n\s*/, '')
   .replace(/<section class="settings-panel" id="privacy-settings"[\s\S]*?<\/section>\n\s*/, '')
   .replace(/<aside class="analytics-notice"[\s\S]*?<\/aside>\n\s*/, '')
+  .replace(/<a id="game-guide-link"[^>]*>[^<]*<\/a>\n\s*/, '')
   .replace(/<button id="btn-support"[^>]*>[^<]*<\/button>\n\s*/, '')
   .replace(/<main id="support-screen"[\s\S]*?<\/main>\n\s*/, '')
-  .replace(/'game-ads\.js\?v=[\d.]+', /, ''));
+  .replace(/'support\.js\?v=[\d.]+', /, ''));
 const workerPath = join(webDir, 'service-worker.js');
 const worker = readFileSync(workerPath, 'utf8');
 writeFileSync(workerPath, worker
+  .replace("  './guia.html',\n", '')
   .replace("  './privacy.html',\n", '')
   .replace(/^  '\.\/google-analytics\.js\?v=[\d.]+',\n/m, '')
-  .replace(/^  '\.\/game-ads\.js\?v=[\d.]+',\n/m, ''));
+  .replace(/^  '\.\/(guide-ads|support)\.js\?v=[\d.]+',\n/gm, ''));
 
 for (const directory of webDirectories) {
   cpSync(join(projectRoot, directory), join(webDir, directory), { recursive: true });
